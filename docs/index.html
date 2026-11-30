@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MAKFAST: File Workspace</title>
+<meta name="description" content="Compress images, edit and split PDFs, and crop photos, right in your browser. Your files never leave your device.">
+<meta name="theme-color" content="#070818">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="vendor/cropper.min.css">
+<link rel="stylesheet" href="css/app.css">
+<script>
+  // apply the saved theme before the page paints (no flash)
+  try { var t = localStorage.getItem("mf-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></g></symbol>
+    <symbol id="i-pdf" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></g></symbol>
+    <symbol id="i-crop" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 21V9m0 0-5 5m5-5 5 5M4 3h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-rocket" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z"/><path d="m12 15-3-3a22 22 0 0 1 2-4A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22 22 0 0 1-4 2z"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/></g></symbol>
+    <symbol id="i-rot-l" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></symbol>
+    <symbol id="i-rot-r" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></g></symbol>
+    <symbol id="i-scissors" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></g></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/></symbol>
+  </defs>
+</svg>
+
+<div class="orbs" aria-hidden="true"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="app">
+  <aside class="sidebar glass">
+    <a class="brand" href="#/home" aria-label="MAKFAST home">
+      <img src="assets/logo.webp" alt="MAKFAST" width="900" height="293">
+      <small>ULTIMATE FILE WORKSPACE</small>
+    </a>
+    <div class="nav-label">MENU</div>
+    <nav class="nav" aria-label="Tools">
+      <a href="#/home" data-page="home" style="--tool: var(--c-home)"><span class="ico"><svg width="18" height="18"><use href="#i-home"/></svg></span>Home<span class="num">1</span></a>
+      <a href="#/compressor" data-page="compressor" style="--tool: var(--c-compressor)"><span class="ico"><svg width="18" height="18"><use href="#i-image"/></svg></span>Image Compressor<span class="num">2</span></a>
+      <a href="#/pdf" data-page="pdf" style="--tool: var(--c-pdf)"><span class="ico"><svg width="18" height="18"><use href="#i-pdf"/></svg></span>PDF Tools<span class="num">3</span></a>
+      <a href="#/crop" data-page="crop" style="--tool: var(--c-cropper)"><span class="ico"><svg width="18" height="18"><use href="#i-crop"/></svg></span>Image Crop<span class="num">4</span></a>
+    </nav>
+    <div class="side-foot">
+      <div class="privacy"><b>●</b> Your files never leave this device. Everything runs in your browser.</div>
+      <button class="btn block theme-toggle" type="button"></button>
+      <div class="ver">v2.0 · ALT+1…4</div>
+    </div>
+  </aside>
+
+  <div class="mobile-top glass">
+    <img src="assets/logo.webp" alt="MAKFAST" width="900" height="293">
+    <button class="btn small theme-toggle" type="button"></button>
+  </div>
+
+  <main class="main" id="main">
+    <!-- HOME ---------------------------------------------------------- -->
+    <section class="page home" data-page="home">
+      <div class="hero">
+        <div>
+          <div class="tag">// SYSTEM READY</div>
+          <h1 class="grad-text">Your files.<br>Faster.</h1>
+          <p>Compress images, fix PDFs and crop photos. Everything runs in your browser, so your files never leave your device.</p>
+          <div class="cta">
+            <a class="btn primary" href="#/compressor"><svg width="16" height="16"><use href="#i-rocket"/></svg>Get started</a>
+            <a class="btn" href="#/pdf">Open PDF tools</a>
+          </div>
+        </div>
+        <img class="hero-logo" src="assets/logo.webp" alt="" width="900" height="293">
+      </div>
+      <div class="tiles">
+        <a class="tile glass" href="#/compressor" style="--tool: var(--c-compressor)">
+          <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-image"/></svg></div><span class="mod">MODULE 01</span></div>
+          <h3>Image Compressor</h3><p>Shrink a whole folder of images to a target size.</p><span class="open">OPEN ▶</span>
+        </a>
+        <a class="tile glass" href="#/pdf" style="--tool: var(--c-pdf)">
+          <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-pdf"/></svg></div><span class="mod">MODULE 02</span></div>
+          <h3>PDF Tools</h3><p>Merge, rotate, reorder, delete and split pages.</p><span class="open">OPEN ▶</span>
+        </a>
+        <a class="tile glass" href="#/crop" style="--tool: var(--c-cropper)">
+          <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-crop"/></svg></div><span class="mod">MODULE 03</span></div>
+          <h3>Image Crop</h3><p>Crop a folder of images one by one, fast.</p><span class="open">OPEN ▶</span>
+        </a>
+      </div>
+      <div class="hints"><span>▸ Drag &amp; drop files onto any tool</span><span>▸ Alt+1…4 switch tools</span><span>▸ Works offline after the first visit</span></div>
+    </section>
+
+    <!-- IMAGE COMPRESSOR ---------------------------------------------- -->
+    <section class="page" data-page="compressor">
+      <header class="page-head">
+        <div><div class="tag">// MODULE 01</div><h1 class="grad-text">Image Compressor</h1><p>Compress many images to a target size · <span id="c-threads"></span></p></div>
+        <div class="actions">
+          <button class="btn" type="button" id="c-zip" disabled><svg width="16" height="16"><use href="#i-download"/></svg>Download all (ZIP)</button>
+          <button class="btn danger" type="button" id="c-clear"><svg width="15" height="15"><use href="#i-x"/></svg>Clear</button>
+        </div>
+      </header>
+      <div class="stats">
+        <div class="stat glass" style="--c: var(--info)"><i class="dot"></i><div><b id="c-total">0</b><span>Total images</span></div></div>
+        <div class="stat glass" style="--c: var(--success)"><i class="dot"></i><div><b id="c-done">0</b><span>Completed</span></div></div>
+        <div class="stat glass" style="--c: var(--danger)"><i class="dot"></i><div><b id="c-failed">0</b><span>Failed / skipped</span></div></div>
+        <div class="stat glass" style="--c: var(--cyan)"><i class="dot"></i><div><b id="c-saved">0 KB</b><span>Space saved</span></div></div>
+      </div>
+      <div class="tool-body left">
+        <div class="panel glass">
+          <span class="label">Source</span>
+          <div class="row">
+            <button class="btn grow" type="button" id="c-files"><svg width="15" height="15"><use href="#i-plus"/></svg>Files</button>
+            <button class="btn grow" type="button" id="c-folder"><svg width="15" height="15"><use href="#i-folder"/></svg>Folder</button>
+          </div>
+          <p class="hint">Or drag images or a folder onto the queue.</p>
+          <hr class="sep">
+          <span class="label">Maximum size per image</span>
+          <div class="row wrap">
+            <input class="field num" id="c-kb" type="number" min="5" step="1" inputmode="numeric" aria-label="Maximum size in KB">
+            <span style="color:var(--text-2)">KB</span>
+            <div class="chips" id="c-presets"></div>
+          </div>
+          <span class="label" style="margin-top:18px">Output format</span>
+          <div class="chips" id="c-format"></div>
+          <p class="hint">File names stay the same; only the extension changes.</p>
+          <hr class="sep">
+          <label class="check"><input type="checkbox" id="c-sound">Play a sound when finished</label>
+          <div style="margin-top:auto; padding-top:18px">
+            <button class="btn primary block" type="button" id="c-start" disabled><svg width="16" height="16"><use href="#i-rocket"/></svg>Start compressing</button>
+            <div class="row" id="c-running" hidden>
+              <button class="btn grow" type="button" id="c-pause">Pause</button>
+              <button class="btn danger grow" type="button" id="c-stop">Stop</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel glass">
+          <div class="panel-title"><h2>Queue</h2><span id="c-count">0 images</span><span class="right" id="c-eta"></span></div>
+          <div class="drop" id="c-drop">
+            <div class="empty" id="c-empty">
+              <svg class="big" width="44" height="44"><use href="#i-upload"/></svg>
+              <h3>Drop images or a folder here</h3>
+              <p>JPG, PNG, WEBP, GIF, BMP, AVIF · Click a finished image to compare before / after</p>
+            </div>
+            <div class="queue" id="c-queue"></div>
+          </div>
+          <div class="progress"><i id="c-bar"></i></div>
+          <div class="status" id="c-status">Ready. Choose images to compress.</div>
+          <span class="label" style="margin-top:10px">Activity log</span>
+          <div class="log" id="c-log"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PDF TOOLS ----------------------------------------------------- -->
+    <section class="page" data-page="pdf">
+      <header class="page-head">
+        <div><div class="tag">// MODULE 02</div><h1 class="grad-text">PDF Tools</h1><p>Merge, rotate, reorder, delete and split pages</p></div>
+        <div class="actions">
+          <button class="btn primary" type="button" id="p-open"><svg width="16" height="16"><use href="#i-folder"/></svg>Open PDF</button>
+          <button class="btn" type="button" id="p-add"><svg width="15" height="15"><use href="#i-plus"/></svg>Add PDF (merge)</button>
+          <button class="btn danger" type="button" id="p-clear"><svg width="15" height="15"><use href="#i-x"/></svg>Clear</button>
+        </div>
+      </header>
+      <div class="tool-body right">
+        <div class="panel glass flush">
+          <div class="drop" id="p-drop" style="border:0; border-radius:0">
+            <div class="empty" id="p-empty">
+              <svg class="big" width="48" height="48"><use href="#i-pdf"/></svg>
+              <h3>Open a PDF to get started</h3>
+              <p>Drop PDF files here, or use Open PDF.<br>Open several files at once to merge them.</p>
+              <button class="btn primary" type="button" id="p-open2" style="margin-top:12px"><svg width="16" height="16"><use href="#i-folder"/></svg>Open PDF</button>
+            </div>
+            <div class="pages" id="p-pages" hidden></div>
+          </div>
+        </div>
+        <div class="panel glass side-panel">
+          <div class="files" id="p-files"><div style="color:var(--text-2)">No PDF open</div></div>
+          <hr class="sep">
+          <span class="label">Selected pages</span>
+          <div class="btn-grid">
+            <button class="btn small" type="button" data-act="rotl"><svg width="14" height="14"><use href="#i-rot-l"/></svg>Rotate left</button>
+            <button class="btn small" type="button" data-act="rotr"><svg width="14" height="14"><use href="#i-rot-r"/></svg>Rotate right</button>
+            <button class="btn small" type="button" data-act="earlier">← Move earlier</button>
+            <button class="btn small" type="button" data-act="later">Move later →</button>
+            <button class="btn small" type="button" data-act="start">« To start</button>
+            <button class="btn small" type="button" data-act="end">To end »</button>
+          </div>
+          <button class="btn danger small block" type="button" data-act="delete" style="margin-top:6px"><svg width="14" height="14"><use href="#i-trash"/></svg>Delete selected</button>
+          <div class="row" style="margin-top:6px; justify-content:space-between">
+            <button class="btn ghost small" type="button" data-act="all">Select all</button>
+            <button class="btn ghost small" type="button" data-act="none">None</button>
+            <button class="btn ghost small" type="button" data-act="reverse">Reverse</button>
+            <button class="btn ghost small" type="button" data-act="undo">Undo</button>
+          </div>
+          <p class="hint">Click: select · Shift+click: range · Drag to reorder · Double-click: preview · Del: delete · Ctrl+Z: undo</p>
+          <hr class="sep">
+          <span class="label">Save as one PDF</span>
+          <input class="field" id="p-name" type="text" value="edited.pdf" aria-label="File name">
+          <button class="btn primary block" type="button" id="p-save" style="margin-top:8px"><svg width="16" height="16"><use href="#i-save"/></svg>Save PDF</button>
+          <span class="label" style="margin-top:18px">Split into parts</span>
+          <div class="row"><span style="color:var(--text-2); font-size:13px" class="grow">Pages per file</span><input class="field num" id="p-split" type="number" min="1" value="5" aria-label="Pages per file"></div>
+          <div class="chips" id="p-split-to" style="margin-top:8px"></div>
+          <button class="btn block" type="button" id="p-do-split" style="margin-top:8px"><svg width="15" height="15"><use href="#i-scissors"/></svg>Split PDF</button>
+          <div class="status" id="p-status" style="margin-top:10px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- IMAGE CROP ---------------------------------------------------- -->
+    <section class="page" data-page="crop">
+      <header class="page-head">
+        <div><div class="tag">// MODULE 03</div><h1 class="grad-text">Manual Image Crop</h1><p>Drag to select · drag the box to move · scroll to zoom</p></div>
+        <div class="actions">
+          <button class="btn primary" type="button" id="k-open"><svg width="16" height="16"><use href="#i-folder"/></svg>Open images</button>
+          <button class="btn" type="button" id="k-outdir" hidden><svg width="15" height="15"><use href="#i-folder"/></svg>Output folder</button>
+          <button class="btn danger" type="button" id="k-clear"><svg width="15" height="15"><use href="#i-x"/></svg>Clear</button>
+        </div>
+      </header>
+      <div class="tool-body crop">
+        <div class="panel glass">
+          <span class="label">Aspect ratio</span>
+          <div class="chips grid4" id="k-ratios"></div>
+          <hr class="sep">
+          <div class="row" style="margin-bottom:8px"><span class="label" style="margin:0">Images</span><span class="grow"></span><span id="k-count" style="font-size:12px; color:var(--text-3)"></span></div>
+          <div class="imglist" id="k-list"></div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn small grow" type="button" id="k-prev">← Prev</button>
+            <button class="btn small grow" type="button" id="k-next">Next →</button>
+          </div>
+          <p class="hint" id="k-out">Crops are collected here. Use “Download ZIP” to save them all. Your originals are never changed.</p>
+        </div>
+        <div class="panel glass flush">
+          <div class="bar">
+            <span class="label" style="margin:0">Zoom</span>
+            <span class="hint" style="margin:0">scroll to zoom · double-click to switch between draw and move</span>
+            <span class="grow"></span>
+            <button class="btn small" type="button" id="k-zout" aria-label="Zoom out">−</button>
+            <button class="btn small" type="button" id="k-zin" aria-label="Zoom in">+</button>
+            <button class="btn ghost small" type="button" id="k-fit">Fit</button>
+            <button class="btn ghost small" type="button" id="k-100">100%</button>
+          </div>
+          <div class="stage-wrap drop" id="k-drop" style="border:0; border-radius:0">
+            <div class="empty" id="k-empty">
+              <svg class="big" width="46" height="46"><use href="#i-scissors"/></svg>
+              <h3>Open a set of images</h3>
+              <p>or drop images / a folder here</p>
+              <p style="margin-top:10px; font-family:var(--mono); font-size:12px">← → previous / next · Enter save &amp; next · Ctrl+S save this one · Esc reset box</p>
+            </div>
+            <div class="stage" id="k-stage"></div>
+          </div>
+          <div class="bar foot">
+            <span class="info grow" id="k-info">Open images to begin.</span>
+            <button class="btn ghost small" type="button" id="k-reset">Reset box</button>
+            <button class="btn small" type="button" id="k-zip" disabled><svg width="14" height="14"><use href="#i-download"/></svg>Download ZIP</button>
+            <button class="btn primary small" type="button" id="k-savenext">Save &amp; next ↵</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar glass" aria-label="Tools">
+    <a href="#/home" data-page="home" style="--tool: var(--c-home)"><span class="ico"><svg width="20" height="20"><use href="#i-home"/></svg></span>Home</a>
+    <a href="#/compressor" data-page="compressor" style="--tool: var(--c-compressor)"><span class="ico"><svg width="20" height="20"><use href="#i-image"/></svg></span>Compress</a>
+    <a href="#/pdf" data-page="pdf" style="--tool: var(--c-pdf)"><span class="ico"><svg width="20" height="20"><use href="#i-pdf"/></svg></span>PDF</a>
+    <a href="#/crop" data-page="crop" style="--tool: var(--c-cropper)"><span class="ico"><svg width="20" height="20"><use href="#i-crop"/></svg></span>Crop</a>
+  </nav>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="vendor/jszip.min.js"></script>
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="vendor/pdf.min.js"></script>
+<script src="vendor/cropper.min.js"></script>
+<script src="js/app.js"></script>
+<script src="js/compressor.js"></script>
+<script src="js/pdftools.js"></script>
+<script src="js/crop.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "MAKFAST: File Workspace",
+  "short_name": "MAKFAST",
+  "description": "Compress images, edit and split PDFs, and crop photos in your browser. Files never leave your device.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070818",
+  "theme_color": "#070818",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

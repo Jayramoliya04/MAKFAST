@@ -1,0 +1,35 @@
+/* Offline support: cache the whole app on first visit, then serve it from the
+   cache. Bump VERSION whenever any file changes so visitors get the update. */
+const VERSION = "makfast-v2.0.0";
+const FILES = [
+  "./", "index.html", "manifest.webmanifest",
+  "css/app.css",
+  "js/app.js", "js/compressor.js", "js/pdftools.js", "js/crop.js",
+  "vendor/jszip.min.js", "vendor/pdf-lib.min.js", "vendor/pdf.min.js", "vendor/pdf.worker.min.js",
+  "vendor/cropper.min.js", "vendor/cropper.min.css",
+  "assets/logo.webp", "assets/favicon.png", "assets/icon-192.png", "assets/icon-512.png",
+];
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+// network first for the page itself (so updates show up), cache first for the rest
+self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  const isPage = e.request.mode === "navigate";
+  e.respondWith(
+    isPage
+      ? fetch(e.request).then((r) => { caches.open(VERSION).then((c) => c.put("index.html", r.clone())); return r; })
+          .catch(() => caches.match("index.html"))
+      : caches.match(e.request).then((hit) => hit || fetch(e.request))
+  );
+});

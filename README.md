@@ -8,6 +8,13 @@ A Windows desktop app with three offline file tools in one window.
 | **PDF Tools** | Opens one or more PDFs (merge), then rotates, reorders and deletes pages, with undo. Saves the result as one PDF or splits it into parts (ZIP or folder). |
 | **Manual Image Crop** | Crops a folder of images one by one, with fixed ratios (1:1, 4:3, 16:9, …), a box you can move and resize, and keyboard shortcuts. Originals are never changed. |
 
+## Use it online (no install)
+
+Open **https://jayramoliya04.github.io/MAKFAST/** in any modern browser (Chrome,
+Edge, Firefox, Safari), on a computer or a phone. Everything runs in the browser,
+so files never leave the device, and after the first visit it also works offline.
+The web version lives in the [`docs/`](docs/) folder.
+
 ## Run without Python
 
 Double-click **`dist\MAKFAST\MAKFAST.exe`**.
