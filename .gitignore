@@ -1,0 +1,16 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# PyInstaller work files (dist/ is kept on purpose: it holds the ready-to-run app)
+build/
+*.spec.bak
+
+# Local backup of the old "Cyberwave" look
+_backup_cyberwave/
+
+# Editor / OS files
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
