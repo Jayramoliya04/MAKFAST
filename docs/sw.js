@@ -1,10 +1,10 @@
 /* Offline support: cache the whole app on first visit, then serve it from the
    cache. Bump VERSION whenever any file changes so visitors get the update. */
-const VERSION = "makfast-v2.3.0";
+const VERSION = "makfast-v2.4.0";
 const FILES = [
   "./", "index.html", "manifest.webmanifest",
-  "css/app.css?v=2.3.0",
-  "js/app.js?v=2.3.0", "js/compressor.js?v=2.3.0", "js/pdftools.js?v=2.3.0", "js/pdf2img.js?v=2.3.0", "js/extract_images.js?v=2.3.0", "js/img2pdf.js?v=2.3.0", "js/pdf_compress.js?v=2.3.0", "js/crop.js?v=2.3.0",
+  "css/app.css?v=2.4.0",
+  "js/app.js?v=2.4.0", "js/compressor.js?v=2.4.0", "js/pdftools.js?v=2.4.0", "js/pdf2img.js?v=2.4.0", "js/extract_images.js?v=2.4.0", "js/img2pdf.js?v=2.4.0", "js/pdf_compress.js?v=2.4.0", "js/img_convert.js?v=2.4.0", "js/crop.js?v=2.4.0",
   "vendor/jszip.min.js", "vendor/pdf-lib.min.js", "vendor/pdf.min.js", "vendor/pdf.worker.min.js",
   "vendor/cropper.min.js", "vendor/cropper.min.css",
   "assets/logo.webp", "assets/favicon.png", "assets/icon-192.png", "assets/icon-512.png",

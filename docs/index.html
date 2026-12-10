@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/cropper.min.css">
-<link rel="stylesheet" href="css/app.css?v=2.3.0">
+<link rel="stylesheet" href="css/app.css?v=2.4.0">
 <script>
   // apply the saved theme before the page paints (no flash)
   try { var t = localStorage.getItem("mf-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -27,6 +27,7 @@
     <symbol id="i-extract" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m17 13-3.5-3.5L6 17"/><path d="M17 17v4m0 0-2.5-2.5M17 21l2.5-2.5"/></g></symbol>
     <symbol id="i-img2pdf" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="11" height="11" rx="2"/><circle cx="6" cy="7" r="1"/><path d="m13 11-3-3-6 6"/><path d="M16 4h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-3"/></g></symbol>
     <symbol id="i-compress-pdf" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M12 10v3m0 6v-3m-2 1 2-2 2 2"/></g></symbol>
+    <symbol id="i-convert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11l-3-3m3 3-3 3"/><path d="M17 17H6l3 3m-3-3 3-3"/></g></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
@@ -62,12 +63,13 @@
       <a href="#/extract-images" data-page="extract-images" style="--tool: var(--c-extract)"><span class="ico"><svg width="18" height="18"><use href="#i-extract"/></svg></span>Extract Images<span class="num">5</span></a>
       <a href="#/img-to-pdf" data-page="img-to-pdf" style="--tool: var(--c-img2pdf)"><span class="ico"><svg width="18" height="18"><use href="#i-img2pdf"/></svg></span>Images to PDF<span class="num">6</span></a>
       <a href="#/compress-pdf" data-page="compress-pdf" style="--tool: var(--c-pdfcompress)"><span class="ico"><svg width="18" height="18"><use href="#i-compress-pdf"/></svg></span>Compress PDF<span class="num">7</span></a>
-      <a href="#/crop" data-page="crop" style="--tool: var(--c-cropper)"><span class="ico"><svg width="18" height="18"><use href="#i-crop"/></svg></span>Image Crop<span class="num">8</span></a>
+      <a href="#/image-converter" data-page="image-converter" style="--tool: var(--c-imgconvert)"><span class="ico"><svg width="18" height="18"><use href="#i-convert"/></svg></span>Image Converter<span class="num">8</span></a>
+      <a href="#/crop" data-page="crop" style="--tool: var(--c-cropper)"><span class="ico"><svg width="18" height="18"><use href="#i-crop"/></svg></span>Image Crop<span class="num">9</span></a>
     </nav>
     <div class="side-foot">
       <div class="privacy"><b>●</b> Your files never leave this device. Everything runs in your browser.</div>
       <button class="btn block theme-toggle" type="button"></button>
-      <div class="ver">v2.3 · ALT+1…8</div>
+      <div class="ver">v2.4 · ALT+1…9</div>
     </div>
   </aside>
 
@@ -117,12 +119,16 @@
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-compress-pdf"/></svg></div><span class="mod">MODULE 06</span></div>
           <h3>Compress PDF</h3><p>Shrink large PDF files quickly for forms, email &amp; WhatsApp.</p><span class="open">OPEN ▶</span>
         </a>
+        <a class="tile glass" href="#/image-converter" style="--tool: var(--c-imgconvert)">
+          <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-convert"/></svg></div><span class="mod">MODULE 07</span></div>
+          <h3>Image Converter</h3><p>Convert any image (PNG, JPG, WEBP, SVG, BMP, ICO) to your target format.</p><span class="open">OPEN ▶</span>
+        </a>
         <a class="tile glass" href="#/crop" style="--tool: var(--c-cropper)">
-          <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-crop"/></svg></div><span class="mod">MODULE 07</span></div>
+          <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-crop"/></svg></div><span class="mod">MODULE 08</span></div>
           <h3>Image Crop</h3><p>Crop a folder of images one by one, fast.</p><span class="open">OPEN ▶</span>
         </a>
       </div>
-      <div class="hints"><span>▸ Drag &amp; drop files onto any tool</span><span>▸ Alt+1…8 switch tools</span><span>▸ Works offline after the first visit</span></div>
+      <div class="hints"><span>▸ Drag &amp; drop files onto any tool</span><span>▸ Alt+1…9 switch tools</span><span>▸ Works offline after the first visit</span></div>
     </section>
 
     <!-- IMAGE COMPRESSOR ---------------------------------------------- -->
@@ -555,10 +561,84 @@
       </div>
     </section>
 
+    <!-- IMAGE CONVERTER ----------------------------------------------- -->
+    <section class="page" data-page="image-converter">
+      <header class="page-head">
+        <div>
+          <div class="tag">// MODULE 07</div>
+          <h1 class="grad-text">Universal Image Converter</h1>
+          <p>Drop any image format (PNG, JPG, WEBP, SVG, BMP, GIF, AVIF, ICO) and download in your chosen format.</p>
+        </div>
+        <div class="actions">
+          <button class="btn primary" type="button" id="icv-open"><svg width="16" height="16"><use href="#i-folder"/></svg>Add Images</button>
+          <button class="btn" type="button" id="icv-folder"><svg width="15" height="15"><use href="#i-folder"/></svg>Folder</button>
+          <button class="btn" type="button" id="icv-zip" disabled><svg width="15" height="15"><use href="#i-download"/></svg>Download ZIP</button>
+          <button class="btn danger" type="button" id="icv-clear"><svg width="15" height="15"><use href="#i-x"/></svg>Clear / Reset</button>
+        </div>
+      </header>
+
+      <div class="stats">
+        <div class="stat glass" style="--c: var(--info)"><i class="dot"></i><div><b id="icv-stat-total">0</b><span>Images queued</span></div></div>
+        <div class="stat glass" style="--c: var(--c-imgconvert)"><i class="dot"></i><div><b id="icv-stat-target">PNG</b><span>Target format</span></div></div>
+        <div class="stat glass" style="--c: var(--accent)"><i class="dot"></i><div><b id="icv-stat-done">0</b><span>Converted</span></div></div>
+        <div class="stat glass" style="--c: var(--success)"><i class="dot"></i><div><b id="icv-stat-size">—</b><span>Output size</span></div></div>
+      </div>
+
+      <div class="tool-body left">
+        <div class="panel glass">
+          <span class="label">1. Target Output Format</span>
+          <div class="chips" id="icv-format" style="margin-bottom:14px"></div>
+
+          <div id="icv-quality-wrap" style="margin-bottom:14px">
+            <div class="row" style="justify-content:space-between; margin-bottom:6px">
+              <span class="label" style="margin:0">Quality</span>
+              <b id="icv-quality-val" style="font:700 12px var(--mono); color:var(--cyan)">92%</b>
+            </div>
+            <input class="range-slider" id="icv-quality" type="range" min="50" max="100" step="1" value="92">
+          </div>
+
+          <div id="icv-bg-wrap" style="margin-bottom:14px" hidden>
+            <span class="label">Transparent Background Fill</span>
+            <div class="chips" id="icv-bg"></div>
+          </div>
+
+          <div id="icv-scale-wrap" style="margin-bottom:14px">
+            <span class="label">Dimensions / Resize</span>
+            <div class="chips" id="icv-scale"></div>
+          </div>
+
+          <div id="icv-ico-wrap" style="margin-bottom:14px" hidden>
+            <span class="label">ICO Icon Resolution</span>
+            <div class="chips" id="icv-ico-size"></div>
+          </div>
+
+          <p class="hint" style="margin:0">Click any converted row to inspect before / after comparison.</p>
+
+          <div class="progress" style="margin-top:auto"><i id="icv-bar"></i></div>
+          <div class="status" id="icv-status">Ready.</div>
+          <button class="btn primary block" type="button" id="icv-start" disabled style="margin-top:12px">
+            <svg width="16" height="16"><use href="#i-rocket"/></svg>Convert Images
+          </button>
+        </div>
+
+        <div class="panel glass flush">
+          <div class="drop" id="icv-drop" style="border:0; border-radius:0">
+            <div class="empty" id="icv-empty">
+              <svg class="big" width="48" height="48"><use href="#i-convert"/></svg>
+              <h3>Drop images of any format here</h3>
+              <p>Supports JPG, PNG, WEBP, GIF, BMP, AVIF, SVG &amp; ICO · Convert to JPG, PNG, WEBP, BMP or ICO</p>
+              <button class="btn primary" type="button" id="icv-open2" style="margin-top:12px"><svg width="16" height="16"><use href="#i-folder"/></svg>Browse Images</button>
+            </div>
+            <div class="queue" id="icv-list" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- IMAGE CROP ---------------------------------------------------- -->
     <section class="page" data-page="crop">
       <header class="page-head">
-        <div><div class="tag">// MODULE 07</div><h1 class="grad-text">Manual Image Crop</h1><p>Drag to select · drag the box to move · scroll to zoom</p></div>
+        <div><div class="tag">// MODULE 08</div><h1 class="grad-text">Manual Image Crop</h1><p>Drag to select · drag the box to move · scroll to zoom</p></div>
         <div class="actions">
           <button class="btn primary" type="button" id="k-open"><svg width="16" height="16"><use href="#i-folder"/></svg>Open images</button>
           <button class="btn" type="button" id="k-outdir" hidden><svg width="15" height="15"><use href="#i-folder"/></svg>Output folder</button>
@@ -616,6 +696,7 @@
     <a href="#/extract-images" data-page="extract-images" style="--tool: var(--c-extract)"><span class="ico"><svg width="20" height="20"><use href="#i-extract"/></svg></span>Extract</a>
     <a href="#/img-to-pdf" data-page="img-to-pdf" style="--tool: var(--c-img2pdf)"><span class="ico"><svg width="20" height="20"><use href="#i-img2pdf"/></svg></span>Img→PDF</a>
     <a href="#/compress-pdf" data-page="compress-pdf" style="--tool: var(--c-pdfcompress)"><span class="ico"><svg width="20" height="20"><use href="#i-compress-pdf"/></svg></span>ShrinkPDF</a>
+    <a href="#/image-converter" data-page="image-converter" style="--tool: var(--c-imgconvert)"><span class="ico"><svg width="20" height="20"><use href="#i-convert"/></svg></span>Convert</a>
     <a href="#/crop" data-page="crop" style="--tool: var(--c-cropper)"><span class="ico"><svg width="20" height="20"><use href="#i-crop"/></svg></span>Crop</a>
   </nav>
 </div>
@@ -626,13 +707,14 @@
 <script src="vendor/pdf-lib.min.js"></script>
 <script src="vendor/pdf.min.js"></script>
 <script src="vendor/cropper.min.js"></script>
-<script src="js/app.js?v=2.3.0"></script>
-<script src="js/compressor.js?v=2.3.0"></script>
-<script src="js/pdftools.js?v=2.3.0"></script>
-<script src="js/pdf2img.js?v=2.3.0"></script>
-<script src="js/extract_images.js?v=2.3.0"></script>
-<script src="js/img2pdf.js?v=2.3.0"></script>
-<script src="js/pdf_compress.js?v=2.3.0"></script>
-<script src="js/crop.js?v=2.3.0"></script>
+<script src="js/app.js?v=2.4.0"></script>
+<script src="js/compressor.js?v=2.4.0"></script>
+<script src="js/pdftools.js?v=2.4.0"></script>
+<script src="js/pdf2img.js?v=2.4.0"></script>
+<script src="js/extract_images.js?v=2.4.0"></script>
+<script src="js/img2pdf.js?v=2.4.0"></script>
+<script src="js/pdf_compress.js?v=2.4.0"></script>
+<script src="js/img_convert.js?v=2.4.0"></script>
+<script src="js/crop.js?v=2.4.0"></script>
 </body>
 </html>

@@ -33,6 +33,7 @@
   --c-extract: #FB923C;
   --c-img2pdf: #22D3EE;
   --c-pdfcompress: #A78BFA;
+  --c-imgconvert: #FACC15;
   --c-cropper: #34D399;
   --orb-1: rgba(124, 58, 237, 0.55);
   --orb-2: rgba(8, 145, 178, 0.45);
@@ -56,7 +57,7 @@
     --title-grad: linear-gradient(100deg, #141633 10%, #6D28D9 55%, #0891B2);
     --cyan: #0891B2; --on-cyan: #FFFFFF;
     --success: #059669; --danger: #E11D48; --warning: #D97706; --info: #0284C7;
-    --c-home: #D97706; --c-compressor: #0284C7; --c-pdf: #DB2777; --c-pdf2img: #E11D48; --c-extract: #EA580C; --c-img2pdf: #0891B2; --c-pdfcompress: #7C3AED; --c-cropper: #059669;
+    --c-home: #D97706; --c-compressor: #0284C7; --c-pdf: #DB2777; --c-pdf2img: #E11D48; --c-extract: #EA580C; --c-img2pdf: #0891B2; --c-pdfcompress: #7C3AED; --c-imgconvert: #CA8A04; --c-cropper: #059669;
     --orb-1: rgba(167, 139, 250, 0.45); --orb-2: rgba(103, 232, 249, 0.40); --orb-3: rgba(249, 168, 212, 0.35);
     color-scheme: light;
   }
@@ -70,7 +71,7 @@
   --title-grad: linear-gradient(100deg, #141633 10%, #6D28D9 55%, #0891B2);
   --cyan: #0891B2; --on-cyan: #FFFFFF;
   --success: #059669; --danger: #E11D48; --warning: #D97706; --info: #0284C7;
-  --c-home: #D97706; --c-compressor: #0284C7; --c-pdf: #DB2777; --c-pdf2img: #E11D48; --c-extract: #EA580C; --c-img2pdf: #0891B2; --c-pdfcompress: #7C3AED; --c-cropper: #059669;
+  --c-home: #D97706; --c-compressor: #0284C7; --c-pdf: #DB2777; --c-pdf2img: #E11D48; --c-extract: #EA580C; --c-img2pdf: #0891B2; --c-pdfcompress: #7C3AED; --c-imgconvert: #CA8A04; --c-cropper: #059669;
   --orb-1: rgba(167, 139, 250, 0.45); --orb-2: rgba(103, 232, 249, 0.40); --orb-3: rgba(249, 168, 212, 0.35);
   color-scheme: light;
 }

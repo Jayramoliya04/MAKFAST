@@ -230,6 +230,7 @@
       "extract-images": "Extract PDF Images · MAKFAST",
       "img-to-pdf": "Images to PDF · MAKFAST",
       "compress-pdf": "Compress PDF · MAKFAST",
+      "image-converter": "Image Converter · MAKFAST",
       crop: "Image Crop · MAKFAST",
     };
     document.title = names[id] || names.home;
@@ -238,9 +239,9 @@
   window.addEventListener("hashchange", route);
 
   document.addEventListener("keydown", (e) => {
-    if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-8]$/.test(e.code)) {
+    if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-9]$/.test(e.code)) {
       e.preventDefault();
-      location.hash = "#/" + ["home", "compressor", "pdf", "pdf-to-image", "extract-images", "img-to-pdf", "compress-pdf", "crop"][Number(e.code.slice(5)) - 1];
+      location.hash = "#/" + ["home", "compressor", "pdf", "pdf-to-image", "extract-images", "img-to-pdf", "compress-pdf", "image-converter", "crop"][Number(e.code.slice(5)) - 1];
       return;
     }
     const t = tools[current];

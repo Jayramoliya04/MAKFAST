@@ -10,6 +10,7 @@ A Windows desktop app with three offline file tools in one window.
 | **Extract PDF Images** *(Web)* | Pulls out every photo and graphic embedded inside one or more PDFs as separate image files (PNG/JPG) with duplicate filtering and bulk ZIP download. |
 | **Images to PDF** *(Web)* | Combines JPG, PNG, WEBP, BMP, GIF, and AVIF images into a single PDF document with reorderable queue, A4/Letter/Auto page fit, and margins. |
 | **Compress PDF** *(Web)* | Shrinks large PDF file sizes locally in your browser with preset or custom DPI/quality controls and ZIP export. |
+| **Image Converter** *(Web)* | Converts any image format (JPG, PNG, WEBP, GIF, BMP, AVIF, SVG, ICO) into JPG, PNG, WEBP, BMP, or ICO with before/after comparison and ZIP download. |
 | **Manual Image Crop** | Crops a folder of images one by one, with fixed ratios (1:1, 4:3, 16:9, …), a box you can move and resize, and keyboard shortcuts. Originals are never changed. |
 
 ## Use it online or locally in one Web App (no install)
