@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/cropper.min.css">
-<link rel="stylesheet" href="css/app.css?v=2.5.0">
+<link rel="stylesheet" href="css/app.css?v=2.6.0">
 <script>
   // apply the saved theme before the page paints (no flash)
   try { var t = localStorage.getItem("mf-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -48,6 +48,8 @@
 </svg>
 
 <div class="orbs" aria-hidden="true"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+<div class="cyber-grid" aria-hidden="true"></div>
+<canvas id="bg-particles" aria-hidden="true"></canvas>
 <div class="grain" aria-hidden="true"></div>
 
 <div class="app">
@@ -73,7 +75,7 @@
     <div class="side-foot">
       <div class="privacy"><b>●</b> Your files never leave this device. Everything runs in your browser.</div>
       <button class="btn block theme-toggle" type="button"></button>
-      <div class="ver">v2.5 · 10 TOOLS</div>
+      <div class="ver">v2.6 · 10 TOOLS</div>
     </div>
   </aside>
 
@@ -98,49 +100,58 @@
         </div>
         <img class="hero-logo" src="assets/logo.webp" alt="" width="900" height="293">
       </div>
+      <div class="home-bar glass">
+        <div class="chips" id="home-filter">
+          <button class="chip on" type="button" data-cat="all">All (10)</button>
+          <button class="chip" type="button" data-cat="pdf">PDF Tools (6)</button>
+          <button class="chip" type="button" data-cat="image">Image Tools (4)</button>
+        </div>
+        <input class="field home-search" id="home-search" type="search" placeholder="Search tools… (Ctrl+K)" aria-label="Search tools">
+      </div>
       <div class="tiles">
-        <a class="tile glass" href="#/compressor" style="--tool: var(--c-compressor)">
+        <a class="tile glass" href="#/compressor" data-cat="image" style="--tool: var(--c-compressor); --i: 0">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-image"/></svg></div><span class="mod">MODULE 01</span></div>
           <h3>Image Compressor</h3><p>Shrink a whole folder of images to a target size.</p><span class="open">OPEN ▶</span>
         </a>
-        <a class="tile glass" href="#/pdf" style="--tool: var(--c-pdf)">
+        <a class="tile glass" href="#/pdf" data-cat="pdf" style="--tool: var(--c-pdf); --i: 1">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-pdf"/></svg></div><span class="mod">MODULE 02</span></div>
           <h3>PDF Tools</h3><p>Merge, rotate, reorder, delete and split pages.</p><span class="open">OPEN ▶</span>
         </a>
-        <a class="tile glass" href="#/pdf-to-image" style="--tool: var(--c-pdf2img)">
+        <a class="tile glass" href="#/pdf-to-image" data-cat="pdf" style="--tool: var(--c-pdf2img); --i: 2">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-pdf2img"/></svg></div><span class="mod">MODULE 03</span></div>
           <h3>PDF to Image</h3><p>Convert PDF pages to high-DPI JPG or PNG with ZIP export.</p><span class="open">OPEN ▶</span>
         </a>
-        <a class="tile glass" href="#/extract-images" style="--tool: var(--c-extract)">
+        <a class="tile glass" href="#/extract-images" data-cat="pdf" style="--tool: var(--c-extract); --i: 3">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-extract"/></svg></div><span class="mod">MODULE 04</span></div>
           <h3>Extract PDF Images</h3><p>Pull out every embedded photo &amp; graphic from PDFs as a ZIP.</p><span class="open">OPEN ▶</span>
         </a>
-        <a class="tile glass" href="#/img-to-pdf" style="--tool: var(--c-img2pdf)">
+        <a class="tile glass" href="#/img-to-pdf" data-cat="pdf" style="--tool: var(--c-img2pdf); --i: 4">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-img2pdf"/></svg></div><span class="mod">MODULE 05</span></div>
           <h3>Images to PDF</h3><p>Combine JPG, PNG &amp; WEBP photos into a clean PDF document.</p><span class="open">OPEN ▶</span>
         </a>
-        <a class="tile glass" href="#/compress-pdf" style="--tool: var(--c-pdfcompress)">
+        <a class="tile glass" href="#/compress-pdf" data-cat="pdf" style="--tool: var(--c-pdfcompress); --i: 5">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-compress-pdf"/></svg></div><span class="mod">MODULE 06</span></div>
           <h3>Compress PDF</h3><p>Shrink large PDF files quickly for forms, email &amp; WhatsApp.</p><span class="open">OPEN ▶</span>
         </a>
-        <a class="tile glass" href="#/sign-pdf" style="--tool: var(--c-signpdf)">
+        <a class="tile glass" href="#/sign-pdf" data-cat="pdf" style="--tool: var(--c-signpdf); --i: 6">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-sign"/></svg></div><span class="mod">MODULE 07</span></div>
           <h3>Sign &amp; Stamp PDF</h3><p>Draw, type, or upload signatures &amp; rubber stamps onto any PDF page.</p><span class="open">OPEN ▶</span>
         </a>
-        <a class="tile glass" href="#/image-converter" style="--tool: var(--c-imgconvert)">
+        <a class="tile glass" href="#/image-converter" data-cat="image" style="--tool: var(--c-imgconvert); --i: 7">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-convert"/></svg></div><span class="mod">MODULE 08</span></div>
           <h3>Image Converter</h3><p>Convert any image (PNG, JPG, WEBP, SVG, BMP, ICO) to your target format.</p><span class="open">OPEN ▶</span>
         </a>
-        <a class="tile glass" href="#/watermark" style="--tool: var(--c-studio)">
+        <a class="tile glass" href="#/watermark" data-cat="image" style="--tool: var(--c-studio); --i: 8">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-studio"/></svg></div><span class="mod">MODULE 09</span></div>
           <h3>Watermark &amp; Studio</h3><p>Add text/logo watermarks, scan filters &amp; rounded corners in batch.</p><span class="open">OPEN ▶</span>
         </a>
-        <a class="tile glass" href="#/crop" style="--tool: var(--c-cropper)">
+        <a class="tile glass" href="#/crop" data-cat="image" style="--tool: var(--c-cropper); --i: 9">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-crop"/></svg></div><span class="mod">MODULE 10</span></div>
           <h3>Image Crop</h3><p>Crop a folder of images one by one, fast.</p><span class="open">OPEN ▶</span>
         </a>
       </div>
-      <div class="hints"><span>▸ Drag &amp; drop files onto any tool</span><span>▸ Alt+1…0 quick switch</span><span>▸ Works offline after the first visit</span></div>
+      <div class="home-empty" id="home-no-match" hidden>No matching tools found. Clear the search box to see all 10 tools.</div>
+      <div class="hints"><span>▸ Drag &amp; drop files onto any tool</span><span>▸ Ctrl+K search tools</span><span>▸ Alt+1…0 quick switch</span><span>▸ Works offline after the first visit</span></div>
     </section>
 
     <!-- IMAGE COMPRESSOR ---------------------------------------------- -->
@@ -910,16 +921,17 @@
 <script src="vendor/pdf-lib.min.js"></script>
 <script src="vendor/pdf.min.js"></script>
 <script src="vendor/cropper.min.js"></script>
-<script src="js/app.js?v=2.5.0"></script>
-<script src="js/compressor.js?v=2.5.0"></script>
-<script src="js/pdftools.js?v=2.5.0"></script>
-<script src="js/pdf2img.js?v=2.5.0"></script>
-<script src="js/extract_images.js?v=2.5.0"></script>
-<script src="js/img2pdf.js?v=2.5.0"></script>
-<script src="js/pdf_compress.js?v=2.5.0"></script>
-<script src="js/sign_pdf.js?v=2.5.0"></script>
-<script src="js/img_convert.js?v=2.5.0"></script>
-<script src="js/img_studio.js?v=2.5.0"></script>
-<script src="js/crop.js?v=2.5.0"></script>
+<script src="js/app.js?v=2.6.0"></script>
+<script src="js/motion.js?v=2.6.0"></script>
+<script src="js/compressor.js?v=2.6.0"></script>
+<script src="js/pdftools.js?v=2.6.0"></script>
+<script src="js/pdf2img.js?v=2.6.0"></script>
+<script src="js/extract_images.js?v=2.6.0"></script>
+<script src="js/img2pdf.js?v=2.6.0"></script>
+<script src="js/pdf_compress.js?v=2.6.0"></script>
+<script src="js/sign_pdf.js?v=2.6.0"></script>
+<script src="js/img_convert.js?v=2.6.0"></script>
+<script src="js/img_studio.js?v=2.6.0"></script>
+<script src="js/crop.js?v=2.6.0"></script>
 </body>
 </html>
