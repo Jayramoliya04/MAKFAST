@@ -222,16 +222,22 @@
     if (t && !t._mounted) { t._mounted = true; t.mount && t.mount(); }
     if (t?.onShow) t.onShow();
     $("#main").scrollTop = 0;
-    const names = { home: "MAKFAST: File Workspace", compressor: "Image Compressor · MAKFAST", pdf: "PDF Tools · MAKFAST", crop: "Image Crop · MAKFAST" };
+    const names = {
+      home: "MAKFAST: File Workspace",
+      compressor: "Image Compressor · MAKFAST",
+      pdf: "PDF Tools · MAKFAST",
+      "pdf-to-image": "PDF to Image · MAKFAST",
+      crop: "Image Crop · MAKFAST",
+    };
     document.title = names[id] || names.home;
   }
   const route = () => show((location.hash.replace(/^#\/?/, "") || "home").split("?")[0]);
   window.addEventListener("hashchange", route);
 
   document.addEventListener("keydown", (e) => {
-    if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-4]$/.test(e.code)) {
+    if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-5]$/.test(e.code)) {
       e.preventDefault();
-      location.hash = "#/" + ["home", "compressor", "pdf", "crop"][Number(e.code.slice(5)) - 1];
+      location.hash = "#/" + ["home", "compressor", "pdf", "pdf-to-image", "crop"][Number(e.code.slice(5)) - 1];
       return;
     }
     const t = tools[current];

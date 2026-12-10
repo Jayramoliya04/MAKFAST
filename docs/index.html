@@ -23,6 +23,7 @@
     <symbol id="i-image" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></g></symbol>
     <symbol id="i-pdf" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></g></symbol>
     <symbol id="i-crop" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/></symbol>
+    <symbol id="i-pdf2img" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4"/><path d="M14 2v6h6"/><rect x="12" y="12" width="10" height="10" rx="2"/><circle cx="15.5" cy="15.5" r="1"/><path d="m22 19-2.5-2.5L15 21"/></g></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
@@ -54,12 +55,13 @@
       <a href="#/home" data-page="home" style="--tool: var(--c-home)"><span class="ico"><svg width="18" height="18"><use href="#i-home"/></svg></span>Home<span class="num">1</span></a>
       <a href="#/compressor" data-page="compressor" style="--tool: var(--c-compressor)"><span class="ico"><svg width="18" height="18"><use href="#i-image"/></svg></span>Image Compressor<span class="num">2</span></a>
       <a href="#/pdf" data-page="pdf" style="--tool: var(--c-pdf)"><span class="ico"><svg width="18" height="18"><use href="#i-pdf"/></svg></span>PDF Tools<span class="num">3</span></a>
-      <a href="#/crop" data-page="crop" style="--tool: var(--c-cropper)"><span class="ico"><svg width="18" height="18"><use href="#i-crop"/></svg></span>Image Crop<span class="num">4</span></a>
+      <a href="#/pdf-to-image" data-page="pdf-to-image" style="--tool: var(--c-pdf2img)"><span class="ico"><svg width="18" height="18"><use href="#i-pdf2img"/></svg></span>PDF to Image<span class="num">4</span></a>
+      <a href="#/crop" data-page="crop" style="--tool: var(--c-cropper)"><span class="ico"><svg width="18" height="18"><use href="#i-crop"/></svg></span>Image Crop<span class="num">5</span></a>
     </nav>
     <div class="side-foot">
       <div class="privacy"><b>●</b> Your files never leave this device. Everything runs in your browser.</div>
       <button class="btn block theme-toggle" type="button"></button>
-      <div class="ver">v2.0 · ALT+1…4</div>
+      <div class="ver">v2.1 · ALT+1…5</div>
     </div>
   </aside>
 
@@ -79,6 +81,7 @@
           <div class="cta">
             <a class="btn primary" href="#/compressor"><svg width="16" height="16"><use href="#i-rocket"/></svg>Get started</a>
             <a class="btn" href="#/pdf">Open PDF tools</a>
+            <a class="btn" href="#/pdf-to-image">PDF to Image</a>
           </div>
         </div>
         <img class="hero-logo" src="assets/logo.webp" alt="" width="900" height="293">
@@ -92,12 +95,16 @@
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-pdf"/></svg></div><span class="mod">MODULE 02</span></div>
           <h3>PDF Tools</h3><p>Merge, rotate, reorder, delete and split pages.</p><span class="open">OPEN ▶</span>
         </a>
+        <a class="tile glass" href="#/pdf-to-image" style="--tool: var(--c-pdf2img)">
+          <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-pdf2img"/></svg></div><span class="mod">MODULE 03</span></div>
+          <h3>PDF to Image</h3><p>Convert PDF pages to high-DPI JPG or PNG with ZIP export.</p><span class="open">OPEN ▶</span>
+        </a>
         <a class="tile glass" href="#/crop" style="--tool: var(--c-cropper)">
-          <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-crop"/></svg></div><span class="mod">MODULE 03</span></div>
+          <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-crop"/></svg></div><span class="mod">MODULE 04</span></div>
           <h3>Image Crop</h3><p>Crop a folder of images one by one, fast.</p><span class="open">OPEN ▶</span>
         </a>
       </div>
-      <div class="hints"><span>▸ Drag &amp; drop files onto any tool</span><span>▸ Alt+1…4 switch tools</span><span>▸ Works offline after the first visit</span></div>
+      <div class="hints"><span>▸ Drag &amp; drop files onto any tool</span><span>▸ Alt+1…5 switch tools</span><span>▸ Works offline after the first visit</span></div>
     </section>
 
     <!-- IMAGE COMPRESSOR ---------------------------------------------- -->
@@ -216,10 +223,109 @@
       </div>
     </section>
 
+    <!-- PDF TO IMAGE -------------------------------------------------- -->
+    <section class="page" data-page="pdf-to-image">
+      <header class="page-head">
+        <div>
+          <div class="tag">// MODULE 03</div>
+          <h1 class="grad-text">PDF to Image Converter</h1>
+          <p>Convert your PDF pages into high-quality JPG or PNG images instantly.</p>
+        </div>
+        <div class="actions">
+          <button class="btn primary" type="button" id="p2i-open"><svg width="16" height="16"><use href="#i-folder"/></svg>Browse PDF</button>
+          <button class="btn danger" type="button" id="p2i-clear"><svg width="15" height="15"><use href="#i-x"/></svg>Clear / Reset</button>
+        </div>
+      </header>
+
+      <div class="stats">
+        <div class="stat glass" style="--c: var(--info)"><i class="dot"></i><div><b id="p2i-stat-pages">Ready</b><span>PDF pages</span></div></div>
+        <div class="stat glass" style="--c: var(--c-pdf2img)"><i class="dot"></i><div><b id="p2i-stat-sel">0</b><span>Selected pages</span></div></div>
+        <div class="stat glass" style="--c: var(--accent)"><i class="dot"></i><div><b id="p2i-stat-preset">JPG · 150</b><span>Format &amp; DPI</span></div></div>
+        <div class="stat glass" style="--c: var(--success)"><i class="dot"></i><div><b id="p2i-stat-out">0</b><span>Converted images</span></div></div>
+      </div>
+
+      <div class="tool-body left">
+        <div class="panel glass">
+          <span class="label">1. Upload PDF</span>
+          <div class="p2i-upload-box" id="p2i-upload-zone">
+            <div id="p2i-file-empty">
+              <p class="hint" style="margin:0 0 10px">Drag &amp; drop a PDF here, or browse from your computer. Password-protected PDFs are supported locally.</p>
+              <button class="btn block" type="button" id="p2i-open-side"><svg width="15" height="15"><use href="#i-upload"/></svg>Choose PDF File</button>
+            </div>
+            <div id="p2i-file-info" hidden>
+              <div class="p2i-fname" id="p2i-fname"></div>
+              <div class="hint" id="p2i-fmeta" style="margin:4px 0 10px"></div>
+              <div class="row">
+                <button class="btn small grow" type="button" id="p2i-replace">Replace PDF</button>
+                <button class="btn danger small grow" type="button" id="p2i-remove">Remove</button>
+              </div>
+            </div>
+          </div>
+
+          <hr class="sep">
+          <span class="label">2. Output format &amp; DPI</span>
+          <div class="row" style="justify-content:space-between; margin-bottom:12px">
+            <div class="chips" id="p2i-format"></div>
+            <select class="field" id="p2i-dpi" aria-label="DPI resolution" style="width:124px"></select>
+          </div>
+
+          <div id="p2i-quality-wrap" style="margin-bottom:14px">
+            <div class="row" style="justify-content:space-between; margin-bottom:6px">
+              <span class="label" style="margin:0">JPG quality</span>
+              <b id="p2i-quality-val" style="font:700 12px var(--mono); color:var(--cyan)">90%</b>
+            </div>
+            <input class="range-slider" id="p2i-quality" type="range" min="60" max="100" step="1" value="90" aria-label="JPG quality percentage">
+          </div>
+
+          <span class="label">3. Page selection</span>
+          <div class="chips" id="p2i-pagemode"></div>
+          <div id="p2i-range-wrap" style="margin-top:10px" hidden>
+            <input class="field" id="p2i-range" type="text" placeholder="e.g. 1, 3, 5-8" aria-label="Custom page range">
+            <p class="hint" id="p2i-range-hint"></p>
+          </div>
+
+          <div class="progress" style="margin-top:auto"><i id="p2i-bar"></i></div>
+          <div class="status" id="p2i-status">Ready.</div>
+          <button class="btn primary block" type="button" id="p2i-convert" disabled style="margin-top:12px">
+            <svg width="16" height="16"><use href="#i-rocket"/></svg>Convert to Images
+          </button>
+        </div>
+
+        <div class="panel glass flush">
+          <div class="bar">
+            <div class="chips">
+              <button class="chip on" type="button" id="p2i-tab-preview">PDF Pages (0/0)</button>
+              <button class="chip" type="button" id="p2i-tab-gallery">Converted Gallery (0)</button>
+            </div>
+            <span class="grow"></span>
+            <div class="row" id="p2i-preview-ctrls" hidden>
+              <div class="chips" id="p2i-view-chips"></div>
+              <button class="btn ghost small" type="button" id="p2i-sel-all">Select all</button>
+              <button class="btn ghost small" type="button" id="p2i-sel-none">Deselect all</button>
+            </div>
+            <div class="row" id="p2i-gallery-ctrls" hidden>
+              <button class="btn primary small" type="button" id="p2i-zip"><svg width="14" height="14"><use href="#i-download"/></svg>Download All (ZIP)</button>
+            </div>
+          </div>
+
+          <div class="drop" id="p2i-drop" style="border:0; border-radius:0">
+            <div class="empty" id="p2i-empty">
+              <svg class="big" width="48" height="48"><use href="#i-pdf2img"/></svg>
+              <h3 id="p2i-empty-title">Upload a PDF to preview pages</h3>
+              <p id="p2i-empty-sub">Drag &amp; drop a PDF file here, or click Browse PDF. Everything runs locally in your browser.</p>
+              <button class="btn primary" type="button" id="p2i-open2" style="margin-top:12px"><svg width="16" height="16"><use href="#i-folder"/></svg>Browse PDF</button>
+            </div>
+            <div class="pages" id="p2i-pages" hidden></div>
+            <div class="p2i-gallery" id="p2i-gallery" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- IMAGE CROP ---------------------------------------------------- -->
     <section class="page" data-page="crop">
       <header class="page-head">
-        <div><div class="tag">// MODULE 03</div><h1 class="grad-text">Manual Image Crop</h1><p>Drag to select · drag the box to move · scroll to zoom</p></div>
+        <div><div class="tag">// MODULE 04</div><h1 class="grad-text">Manual Image Crop</h1><p>Drag to select · drag the box to move · scroll to zoom</p></div>
         <div class="actions">
           <button class="btn primary" type="button" id="k-open"><svg width="16" height="16"><use href="#i-folder"/></svg>Open images</button>
           <button class="btn" type="button" id="k-outdir" hidden><svg width="15" height="15"><use href="#i-folder"/></svg>Output folder</button>
@@ -273,6 +379,7 @@
     <a href="#/home" data-page="home" style="--tool: var(--c-home)"><span class="ico"><svg width="20" height="20"><use href="#i-home"/></svg></span>Home</a>
     <a href="#/compressor" data-page="compressor" style="--tool: var(--c-compressor)"><span class="ico"><svg width="20" height="20"><use href="#i-image"/></svg></span>Compress</a>
     <a href="#/pdf" data-page="pdf" style="--tool: var(--c-pdf)"><span class="ico"><svg width="20" height="20"><use href="#i-pdf"/></svg></span>PDF</a>
+    <a href="#/pdf-to-image" data-page="pdf-to-image" style="--tool: var(--c-pdf2img)"><span class="ico"><svg width="20" height="20"><use href="#i-pdf2img"/></svg></span>PDF→IMG</a>
     <a href="#/crop" data-page="crop" style="--tool: var(--c-cropper)"><span class="ico"><svg width="20" height="20"><use href="#i-crop"/></svg></span>Crop</a>
   </nav>
 </div>
@@ -286,6 +393,7 @@
 <script src="js/app.js"></script>
 <script src="js/compressor.js"></script>
 <script src="js/pdftools.js"></script>
+<script src="js/pdf2img.js"></script>
 <script src="js/crop.js"></script>
 </body>
 </html>
