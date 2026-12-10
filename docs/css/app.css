@@ -31,6 +31,8 @@
   --c-pdf: #F472B6;
   --c-pdf2img: #FF2E93;
   --c-extract: #FB923C;
+  --c-img2pdf: #22D3EE;
+  --c-pdfcompress: #A78BFA;
   --c-cropper: #34D399;
   --orb-1: rgba(124, 58, 237, 0.55);
   --orb-2: rgba(8, 145, 178, 0.45);
@@ -54,7 +56,7 @@
     --title-grad: linear-gradient(100deg, #141633 10%, #6D28D9 55%, #0891B2);
     --cyan: #0891B2; --on-cyan: #FFFFFF;
     --success: #059669; --danger: #E11D48; --warning: #D97706; --info: #0284C7;
-    --c-home: #D97706; --c-compressor: #0284C7; --c-pdf: #DB2777; --c-pdf2img: #E11D48; --c-extract: #EA580C; --c-cropper: #059669;
+    --c-home: #D97706; --c-compressor: #0284C7; --c-pdf: #DB2777; --c-pdf2img: #E11D48; --c-extract: #EA580C; --c-img2pdf: #0891B2; --c-pdfcompress: #7C3AED; --c-cropper: #059669;
     --orb-1: rgba(167, 139, 250, 0.45); --orb-2: rgba(103, 232, 249, 0.40); --orb-3: rgba(249, 168, 212, 0.35);
     color-scheme: light;
   }
@@ -68,7 +70,7 @@
   --title-grad: linear-gradient(100deg, #141633 10%, #6D28D9 55%, #0891B2);
   --cyan: #0891B2; --on-cyan: #FFFFFF;
   --success: #059669; --danger: #E11D48; --warning: #D97706; --info: #0284C7;
-  --c-home: #D97706; --c-compressor: #0284C7; --c-pdf: #DB2777; --c-pdf2img: #E11D48; --c-extract: #EA580C; --c-cropper: #059669;
+  --c-home: #D97706; --c-compressor: #0284C7; --c-pdf: #DB2777; --c-pdf2img: #E11D48; --c-extract: #EA580C; --c-img2pdf: #0891B2; --c-pdfcompress: #7C3AED; --c-cropper: #059669;
   --orb-1: rgba(167, 139, 250, 0.45); --orb-2: rgba(103, 232, 249, 0.40); --orb-3: rgba(249, 168, 212, 0.35);
   color-scheme: light;
 }
@@ -386,8 +388,9 @@ img { max-width: 100%; }
   .page { padding: 4px 0 18px; }
   .mobile-top { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; }
   .mobile-top img { height: 34px; width: auto; }
-  .tabbar { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); position: fixed; z-index: 20; left: 10px; right: 10px; bottom: 10px; padding: 6px; }
-  .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 12px; font-size: 9.5px; font-weight: 700; color: var(--text-2); text-decoration: none; min-width: 0; }
+  .tabbar { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; position: fixed; z-index: 20; left: 10px; right: 10px; bottom: 10px; padding: 6px; }
+  .tabbar::-webkit-scrollbar { display: none; }
+  .tabbar a { flex: 0 0 68px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 12px; font-size: 9.5px; font-weight: 700; color: var(--text-2); text-decoration: none; white-space: nowrap; }
   .tabbar a .ico { color: var(--tool); }
   .tabbar a.active { background: var(--grad); color: var(--on-accent); }
   .tabbar a.active .ico { color: var(--on-accent); }
