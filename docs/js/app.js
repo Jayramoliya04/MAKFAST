@@ -230,7 +230,9 @@
       "extract-images": "Extract PDF Images · MAKFAST",
       "img-to-pdf": "Images to PDF · MAKFAST",
       "compress-pdf": "Compress PDF · MAKFAST",
+      "sign-pdf": "Sign & Stamp PDF · MAKFAST",
       "image-converter": "Image Converter · MAKFAST",
+      watermark: "Watermark & Filters Studio · MAKFAST",
       crop: "Image Crop · MAKFAST",
     };
     document.title = names[id] || names.home;
@@ -239,9 +241,15 @@
   window.addEventListener("hashchange", route);
 
   document.addEventListener("keydown", (e) => {
-    if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-9]$/.test(e.code)) {
+    if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[0-9]$/.test(e.code)) {
       e.preventDefault();
-      location.hash = "#/" + ["home", "compressor", "pdf", "pdf-to-image", "extract-images", "img-to-pdf", "compress-pdf", "image-converter", "crop"][Number(e.code.slice(5)) - 1];
+      const map = {
+        "1": "home", "2": "compressor", "3": "pdf", "4": "pdf-to-image",
+        "5": "extract-images", "6": "img-to-pdf", "7": "compress-pdf",
+        "8": "sign-pdf", "9": "image-converter", "0": "watermark",
+      };
+      const target = map[e.code.slice(5)];
+      if (target) location.hash = "#/" + target;
       return;
     }
     const t = tools[current];

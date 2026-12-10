@@ -33,7 +33,9 @@
   --c-extract: #FB923C;
   --c-img2pdf: #22D3EE;
   --c-pdfcompress: #A78BFA;
+  --c-signpdf: #F43F5E;
   --c-imgconvert: #FACC15;
+  --c-studio: #C084FC;
   --c-cropper: #34D399;
   --orb-1: rgba(124, 58, 237, 0.55);
   --orb-2: rgba(8, 145, 178, 0.45);
@@ -57,7 +59,7 @@
     --title-grad: linear-gradient(100deg, #141633 10%, #6D28D9 55%, #0891B2);
     --cyan: #0891B2; --on-cyan: #FFFFFF;
     --success: #059669; --danger: #E11D48; --warning: #D97706; --info: #0284C7;
-    --c-home: #D97706; --c-compressor: #0284C7; --c-pdf: #DB2777; --c-pdf2img: #E11D48; --c-extract: #EA580C; --c-img2pdf: #0891B2; --c-pdfcompress: #7C3AED; --c-imgconvert: #CA8A04; --c-cropper: #059669;
+    --c-home: #D97706; --c-compressor: #0284C7; --c-pdf: #DB2777; --c-pdf2img: #E11D48; --c-extract: #EA580C; --c-img2pdf: #0891B2; --c-pdfcompress: #7C3AED; --c-signpdf: #E11D48; --c-imgconvert: #CA8A04; --c-studio: #9333EA; --c-cropper: #059669;
     --orb-1: rgba(167, 139, 250, 0.45); --orb-2: rgba(103, 232, 249, 0.40); --orb-3: rgba(249, 168, 212, 0.35);
     color-scheme: light;
   }
@@ -71,7 +73,7 @@
   --title-grad: linear-gradient(100deg, #141633 10%, #6D28D9 55%, #0891B2);
   --cyan: #0891B2; --on-cyan: #FFFFFF;
   --success: #059669; --danger: #E11D48; --warning: #D97706; --info: #0284C7;
-  --c-home: #D97706; --c-compressor: #0284C7; --c-pdf: #DB2777; --c-pdf2img: #E11D48; --c-extract: #EA580C; --c-img2pdf: #0891B2; --c-pdfcompress: #7C3AED; --c-imgconvert: #CA8A04; --c-cropper: #059669;
+  --c-home: #D97706; --c-compressor: #0284C7; --c-pdf: #DB2777; --c-pdf2img: #E11D48; --c-extract: #EA580C; --c-img2pdf: #0891B2; --c-pdfcompress: #7C3AED; --c-signpdf: #E11D48; --c-imgconvert: #CA8A04; --c-studio: #9333EA; --c-cropper: #059669;
   --orb-1: rgba(167, 139, 250, 0.45); --orb-2: rgba(103, 232, 249, 0.40); --orb-3: rgba(249, 168, 212, 0.35);
   color-scheme: light;
 }
@@ -335,6 +337,38 @@ img { max-width: 100%; }
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
 }
 .p2i-card.ex-sel { border-color: var(--c-extract); box-shadow: 0 0 18px color-mix(in srgb, var(--c-extract) 25%, transparent); }
+
+/* ---------------------------------------------------------------- sign & stamp pdf + watermark studio */
+.sp-pad {
+  width: 100%; height: 120px; border-radius: 12px; cursor: crosshair; touch-action: none;
+  background: #ffffff; border: 1px solid var(--rim-top);
+}
+.sp-swatch {
+  width: 24px; height: 24px; border-radius: 999px; border: 2px solid rgba(255,255,255,.35);
+  cursor: pointer; transition: transform .12s, box-shadow .12s;
+}
+.sp-swatch.on { transform: scale(1.16); border-color: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+.sp-drop { overflow: auto; display: grid; place-items: center; padding: 16px; }
+.sp-stage-wrap { display: grid; place-items: center; }
+.sp-stage { position: relative; box-shadow: 0 12px 34px rgba(0,0,0,.45); background: #fff; border-radius: 8px; overflow: hidden; }
+.sp-stage canvas { display: block; }
+.sp-overlays { position: absolute; inset: 0; }
+.sp-item {
+  position: absolute; cursor: grab; user-select: none; touch-action: none;
+  border: 1.5px dashed transparent; border-radius: 6px; padding: 2px;
+}
+.sp-item:hover, .sp-item.sel { border-color: var(--cyan); background: rgba(34, 211, 238, 0.08); }
+.sp-item:active { cursor: grabbing; }
+.sp-item img { width: 100%; height: auto; display: block; pointer-events: none; }
+
+.wm-stage-area { display: grid; place-items: center; padding: 14px; overflow: auto; }
+.wm-preview-wrap { display: grid; place-items: center; max-width: 100%; max-height: 100%; }
+.wm-preview-wrap canvas { max-width: 100%; max-height: 58vh; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.wm-strip {
+  display: flex; gap: 8px; overflow-x: auto; padding: 10px 14px; border-top: 1px solid var(--line);
+  min-height: 62px; align-items: center;
+}
+.wm-strip .imgitem { flex: 0 0 auto; max-width: 180px; }
 
 /* ---------------------------------------------------------------- crop */
 .stage-wrap { position: relative; flex: 1; min-height: 300px; background: var(--input); }

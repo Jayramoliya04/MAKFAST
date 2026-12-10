@@ -1,0 +1,477 @@
+/* Image Watermark & Filters Studio: apply custom text/logo watermarks,
+   scan/photo filters, brightness/contrast, and rounded corners locally. */
+(function () {
+  "use strict";
+  const { $, el, toast, formatSize } = MF;
+
+  const FILTERS = [
+    { id: "none", label: "Original" },
+    { id: "scan", label: "Doc Scan" },
+    { id: "vivid", label: "Crisp" },
+    { id: "bw", label: "Grayscale" },
+    { id: "warm", label: "Warm" },
+    { id: "cool", label: "Cool" },
+  ];
+  const WM_MODES = [
+    { id: "text", label: "Text" },
+    { id: "logo", label: "Logo" },
+    { id: "none", label: "No Watermark" },
+  ];
+  const WM_POSITIONS = [
+    { id: "br", label: "Bottom Right" },
+    { id: "bl", label: "Bottom Left" },
+    { id: "tr", label: "Top Right" },
+    { id: "tl", label: "Top Left" },
+    { id: "center", label: "Center" },
+    { id: "tile", label: "Tiled Grid" },
+  ];
+  const WM_COLORS = ["#ffffff", "#0f172a", "#FF2E93", "#22D3EE", "#FBBF24"];
+  const OUT_FORMATS = [
+    { id: "png", label: "PNG", mime: "image/png", ext: "png" },
+    { id: "jpg", label: "JPG", mime: "image/jpeg", ext: "jpg" },
+    { id: "webp", label: "WEBP", mime: "image/webp", ext: "webp" },
+  ];
+  const DEFAULT_SETTINGS = {
+    filter: "none",
+    brightness: 100,
+    contrast: 100,
+    radius: 0,
+    wmMode: "text",
+    wmText: "© MAKFAST Studio",
+    wmColor: "#ffffff",
+    wmOpacity: 65,
+    wmSize: 36,
+    wmPos: "br",
+    wmAngle: -25,
+    format: "png",
+  };
+
+  let items = []; // [{id, file, name, size, width, height, url}]
+  let activeId = null;
+  let nextId = 1;
+  let logoImg = null;
+  let logoName = "";
+  let outputs = []; // [{id, name, blob, url, size}]
+  let busy = false;
+
+  const settings = Object.assign({}, DEFAULT_SETTINGS, MF.store.get("img_studio", {}));
+  const saveSettings = () => MF.store.set("img_studio", settings);
+
+  function decodeImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => resolve({ img, width: img.naturalWidth || img.width, height: img.naturalHeight || img.height, url });
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(`Could not load ${file.name}`)); };
+      img.src = url;
+    });
+  }
+
+  async function addImages(fileList) {
+    if (busy) return;
+    const files = Array.from(fileList || []).filter(MF.isImage);
+    if (!files.length) {
+      toast("Please choose valid image files.", "err");
+      return;
+    }
+
+    let added = 0;
+    for (const file of files) {
+      try {
+        const d = await decodeImage(file);
+        const id = nextId++;
+        items.push({ id, file, name: file.name, size: file.size, width: d.width, height: d.height, url: d.url });
+        if (activeId == null) activeId = id;
+        added++;
+      } catch (err) {
+        toast(err.message, "err");
+      }
+    }
+
+    if (added) {
+      revokeOutputs();
+      renderAll();
+      await paintLivePreview();
+      toast(`Added ${added} image${added === 1 ? "" : "s"}.`, "ok");
+    }
+  }
+
+  function revokeOutputs() {
+    for (const o of outputs) if (o.url) URL.revokeObjectURL(o.url);
+    outputs = [];
+  }
+
+  function resetAll() {
+    if (busy) return;
+    for (const it of items) if (it.url) URL.revokeObjectURL(it.url);
+    items = [];
+    activeId = null;
+    revokeOutputs();
+    logoImg = null;
+    logoName = "";
+    Object.assign(settings, DEFAULT_SETTINGS);
+    saveSettings();
+    $("#wm-text").value = settings.wmText;
+    $("#wm-logo-name").textContent = "No logo loaded";
+    $("#wm-bar").style.width = "0%";
+    renderAll();
+    paintLivePreview();
+    setStatus("Ready. Open images to apply watermarks, filters & rounded corners.");
+  }
+
+  function cssFilterString() {
+    const b = settings.brightness;
+    const c = settings.contrast;
+    switch (settings.filter) {
+      case "scan": return `grayscale(100%) contrast(${Math.round(c * 1.45)}%) brightness(${Math.round(b * 1.08)}%)`;
+      case "vivid": return `saturate(135%) contrast(${Math.round(c * 1.12)}%) brightness(${b}%)`;
+      case "bw": return `grayscale(100%) brightness(${b}%) contrast(${c}%)`;
+      case "warm": return `sepia(28%) saturate(125%) brightness(${b}%) contrast(${c}%)`;
+      case "cool": return `hue-rotate(12deg) saturate(110%) brightness(${b}%) contrast(${c}%)`;
+      default: return `brightness(${b}%) contrast(${c}%)`;
+    }
+  }
+
+  function renderProcessedCanvas(sourceImg, width, height, targetFormat) {
+    const canvas = el("canvas", { width, height });
+    const ctx = canvas.getContext("2d");
+
+    if (targetFormat === "jpg") {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    // Rounded clipping mask
+    const r = Math.min(Number(settings.radius) || 0, Math.min(width, height) / 2);
+    if (r > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(0, 0, width, height, r);
+      ctx.clip();
+    }
+
+    ctx.filter = cssFilterString();
+    ctx.drawImage(sourceImg, 0, 0, width, height);
+    ctx.filter = "none";
+
+    // Draw watermark
+    const alpha = Math.max(0.05, Math.min(1, Number(settings.wmOpacity) / 100));
+    const pad = Math.max(16, Math.round(Math.min(width, height) * 0.035));
+
+    if (settings.wmMode === "text" && (settings.wmText || "").trim()) {
+      const text = settings.wmText.trim();
+      const fontSize = Math.max(12, Math.round((Number(settings.wmSize) / 1000) * Math.max(width, height) * 1.2));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = settings.wmColor || "#ffffff";
+      ctx.font = `800 ${fontSize}px "Segoe UI", Arial, sans-serif`;
+      ctx.shadowColor = "rgba(0,0,0,0.45)";
+      ctx.shadowBlur = Math.max(4, Math.round(fontSize * 0.16));
+
+      if (settings.wmPos === "tile") {
+        const angle = (Number(settings.wmAngle) * Math.PI) / 180;
+        const stepX = Math.max(fontSize * text.length * 0.8, 180);
+        const stepY = Math.max(fontSize * 3.2, 110);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (let y = -height * 0.3; y < height * 1.3; y += stepY) {
+          for (let x = -width * 0.3; x < width * 1.3; x += stepX) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.fillText(text, 0, 0);
+            ctx.restore();
+          }
+        }
+      } else {
+        let x = width - pad, y = height - pad;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "bottom";
+        if (settings.wmPos === "bl") { x = pad; y = height - pad; ctx.textAlign = "left"; }
+        else if (settings.wmPos === "tr") { x = width - pad; y = pad; ctx.textBaseline = "top"; }
+        else if (settings.wmPos === "tl") { x = pad; y = pad; ctx.textAlign = "left"; ctx.textBaseline = "top"; }
+        else if (settings.wmPos === "center") { x = width / 2; y = height / 2; ctx.textAlign = "center"; ctx.textBaseline = "middle"; }
+        ctx.fillText(text, x, y);
+      }
+      ctx.restore();
+    } else if (settings.wmMode === "logo" && logoImg) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const logoW = Math.max(24, Math.round(width * (Number(settings.wmSize) / 220)));
+      const logoH = Math.round(logoW * (logoImg.height / Math.max(1, logoImg.width)));
+
+      if (settings.wmPos === "tile") {
+        const stepX = logoW * 2.2;
+        const stepY = logoH * 2.4;
+        for (let y = pad; y < height; y += stepY) {
+          for (let x = pad; x < width; x += stepX) {
+            ctx.drawImage(logoImg, x, y, logoW, logoH);
+          }
+        }
+      } else {
+        let x = width - logoW - pad, y = height - logoH - pad;
+        if (settings.wmPos === "bl") { x = pad; y = height - logoH - pad; }
+        else if (settings.wmPos === "tr") { x = width - logoW - pad; y = pad; }
+        else if (settings.wmPos === "tl") { x = pad; y = pad; }
+        else if (settings.wmPos === "center") { x = (width - logoW) / 2; y = (height - logoH) / 2; }
+        ctx.drawImage(logoImg, x, y, logoW, logoH);
+      }
+      ctx.restore();
+    }
+
+    if (r > 0) ctx.restore();
+    return canvas;
+  }
+
+  async function paintLivePreview() {
+    const previewCanvas = $("#wm-preview-canvas");
+    const empty = $("#wm-empty");
+    const wrap = $("#wm-preview-wrap");
+    const cur = items.find((x) => x.id === activeId);
+    if (!cur) {
+      empty.hidden = false;
+      wrap.hidden = true;
+      return;
+    }
+    empty.hidden = true;
+    wrap.hidden = false;
+
+    const d = await decodeImage(cur.file);
+    try {
+      const maxDim = 900;
+      const ratio = Math.min(1, maxDim / Math.max(d.width, d.height));
+      const pw = Math.max(1, Math.round(d.width * ratio));
+      const ph = Math.max(1, Math.round(d.height * ratio));
+      const rendered = renderProcessedCanvas(d.img, pw, ph, settings.format);
+      previewCanvas.width = rendered.width;
+      previewCanvas.height = rendered.height;
+      previewCanvas.getContext("2d").drawImage(rendered, 0, 0);
+      rendered.width = 0; rendered.height = 0;
+    } finally {
+      URL.revokeObjectURL(d.url);
+    }
+  }
+
+  function canvasToBlob(canvas, mime, quality) {
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Encoding failed."))), mime, quality);
+    });
+  }
+
+  async function processAll() {
+    if (busy || !items.length) return;
+    busy = true;
+    revokeOutputs();
+    renderControls();
+    $("#wm-bar").style.width = "0%";
+
+    const fmtObj = OUT_FORMATS.find((f) => f.id === settings.format) || OUT_FORMATS[0];
+    const results = [];
+
+    try {
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        setStatus(`Processing ${i + 1} of ${items.length}: ${it.name}…`);
+        const d = await decodeImage(it.file);
+        try {
+          const canvas = renderProcessedCanvas(d.img, d.width, d.height, fmtObj.id);
+          const blob = await canvasToBlob(canvas, fmtObj.mime, fmtObj.id === "png" ? undefined : 0.92);
+          canvas.width = 0; canvas.height = 0;
+          results.push({
+            id: it.id,
+            name: `${MF.stem(it.name)}_studio.${fmtObj.ext}`,
+            blob,
+            url: URL.createObjectURL(blob),
+            size: blob.size,
+          });
+        } finally {
+          URL.revokeObjectURL(d.url);
+        }
+        $("#wm-bar").style.width = `${Math.round(((i + 1) / items.length) * 100)}%`;
+        await new Promise((r) => setTimeout(r, 0));
+      }
+      outputs = results;
+      setStatus(`Processed ${outputs.length} image${outputs.length === 1 ? "" : "s"} (${fmtObj.label}).`);
+      toast(`Processed ${outputs.length} image${outputs.length === 1 ? "" : "s"}!`, "ok");
+    } catch (err) {
+      console.error(err);
+      toast("Processing error: " + (err.message || err), "err");
+    } finally {
+      busy = false;
+      renderAll();
+    }
+  }
+
+  async function downloadZip() {
+    if (!outputs.length) return;
+    const zip = new JSZip();
+    for (const o of outputs) zip.file(o.name, o.blob);
+    const blob = await zip.generateAsync({ type: "blob" });
+    MF.download(blob, "makfast_studio_images.zip");
+    toast(`Downloaded ZIP (${outputs.length} images).`, "ok");
+  }
+
+  /* ---------------------------------------------------------------- UI */
+  function renderAll() {
+    paintStats();
+    renderControls();
+    renderItemList();
+  }
+
+  function paintStats() {
+    $("#wm-stat-count").textContent = `${items.length}`;
+    $("#wm-stat-filter").textContent = FILTERS.find((f) => f.id === settings.filter)?.label || "Original";
+    $("#wm-stat-wm").textContent = settings.wmMode === "none" ? "Off" : settings.wmMode.toUpperCase();
+    $("#wm-stat-done").textContent = `${outputs.length}`;
+  }
+
+  function renderControls() {
+    for (const c of document.querySelectorAll("#wm-filters .chip")) c.classList.toggle("on", c.dataset.v === settings.filter);
+    for (const c of document.querySelectorAll("#wm-modes .chip")) c.classList.toggle("on", c.dataset.v === settings.wmMode);
+    for (const c of document.querySelectorAll("#wm-pos .chip")) c.classList.toggle("on", c.dataset.v === settings.wmPos);
+    for (const c of document.querySelectorAll("#wm-outfmt .chip")) c.classList.toggle("on", c.dataset.v === settings.format);
+    for (const c of document.querySelectorAll("#wm-colors .sp-swatch")) c.classList.toggle("on", c.dataset.v === settings.wmColor);
+
+    $("#wm-text-wrap").hidden = settings.wmMode !== "text";
+    $("#wm-logo-wrap").hidden = settings.wmMode !== "logo";
+    $("#wm-pos-wrap").hidden = settings.wmMode === "none";
+    $("#wm-opacity-wrap").hidden = settings.wmMode === "none";
+    $("#wm-size-wrap").hidden = settings.wmMode === "none";
+
+    $("#wm-bright").value = String(settings.brightness);
+    $("#wm-bright-val").textContent = `${settings.brightness}%`;
+    $("#wm-contrast").value = String(settings.contrast);
+    $("#wm-contrast-val").textContent = `${settings.contrast}%`;
+    $("#wm-radius").value = String(settings.radius);
+    $("#wm-radius-val").textContent = `${settings.radius} px`;
+    $("#wm-opacity").value = String(settings.wmOpacity);
+    $("#wm-opacity-val").textContent = `${settings.wmOpacity}%`;
+    $("#wm-size").value = String(settings.wmSize);
+    $("#wm-size-val").textContent = `${settings.wmSize}`;
+
+    $("#wm-run").disabled = busy || !items.length;
+    $("#wm-zip").disabled = busy || !outputs.length;
+    const curOut = outputs.find((o) => o.id === activeId);
+    $("#wm-dl-one").hidden = !curOut;
+  }
+
+  function renderItemList() {
+    const host = $("#wm-list");
+    if (!items.length) {
+      host.replaceChildren(el("div", { class: "hint", style: { margin: 0 } }, "No images loaded."));
+      return;
+    }
+    host.replaceChildren(...items.map((it) => {
+      const done = outputs.find((o) => o.id === it.id);
+      return el("div", {
+        class: "imgitem" + (it.id === activeId ? " cur" : ""),
+        onclick: () => { activeId = it.id; renderAll(); paintLivePreview(); },
+      }, [
+        el("img", { src: it.url, alt: it.name }),
+        el("span", { title: it.name }, it.name),
+        done ? el("b", { class: "ok" }, "✓") : null,
+      ]);
+    }));
+  }
+
+  const setStatus = (msg) => {
+    const node = $("#wm-status");
+    if (node) node.textContent = msg;
+  };
+
+  /* ---------------------------------------------------------------- mount */
+  MF.tool("watermark", {
+    mount() {
+      const pick = async () => addImages(await MF.pickFiles({ accept: "image/*", multiple: true }));
+      $("#wm-open").addEventListener("click", pick);
+      $("#wm-open2").addEventListener("click", pick);
+      $("#wm-clear").addEventListener("click", resetAll);
+      $("#wm-run").addEventListener("click", processAll);
+      $("#wm-zip").addEventListener("click", downloadZip);
+      $("#wm-dl-one").addEventListener("click", () => {
+        const curOut = outputs.find((o) => o.id === activeId);
+        if (curOut) MF.download(curOut.blob, curOut.name);
+      });
+
+      const fHost = $("#wm-filters");
+      for (const f of FILTERS) {
+        fHost.append(el("button", {
+          class: "chip", type: "button", "data-v": f.id,
+          onclick: () => { settings.filter = f.id; saveSettings(); paintStats(); renderControls(); paintLivePreview(); },
+        }, f.label));
+      }
+
+      const mHost = $("#wm-modes");
+      for (const m of WM_MODES) {
+        mHost.append(el("button", {
+          class: "chip", type: "button", "data-v": m.id,
+          onclick: () => { settings.wmMode = m.id; saveSettings(); paintStats(); renderControls(); paintLivePreview(); },
+        }, m.label));
+      }
+
+      const pHost = $("#wm-pos");
+      for (const p of WM_POSITIONS) {
+        pHost.append(el("button", {
+          class: "chip", type: "button", "data-v": p.id,
+          onclick: () => { settings.wmPos = p.id; saveSettings(); renderControls(); paintLivePreview(); },
+        }, p.label));
+      }
+
+      const cHost = $("#wm-colors");
+      for (const col of WM_COLORS) {
+        cHost.append(el("button", {
+          class: "sp-swatch", type: "button", "data-v": col, style: { background: col },
+          onclick: () => { settings.wmColor = col; saveSettings(); renderControls(); paintLivePreview(); },
+        }));
+      }
+
+      const oHost = $("#wm-outfmt");
+      for (const o of OUT_FORMATS) {
+        oHost.append(el("button", {
+          class: "chip", type: "button", "data-v": o.id,
+          onclick: () => { settings.format = o.id; saveSettings(); renderControls(); paintLivePreview(); },
+        }, o.label));
+      }
+
+      $("#wm-text").value = settings.wmText;
+      $("#wm-text").addEventListener("input", (e) => {
+        settings.wmText = e.target.value;
+        saveSettings();
+        paintLivePreview();
+      });
+
+      $("#wm-logo-pick").addEventListener("click", async () => {
+        const files = await MF.pickFiles({ accept: "image/*", multiple: false });
+        if (!files[0]) return;
+        const d = await decodeImage(files[0]);
+        logoImg = d.img;
+        logoName = files[0].name;
+        $("#wm-logo-name").textContent = `Logo: ${logoName}`;
+        paintLivePreview();
+      });
+
+      const bindSlider = (sel, key) => {
+        $(sel).addEventListener("input", (e) => {
+          settings[key] = Number(e.target.value);
+          saveSettings();
+          renderControls();
+          paintLivePreview();
+        });
+      };
+      bindSlider("#wm-bright", "brightness");
+      bindSlider("#wm-contrast", "contrast");
+      bindSlider("#wm-radius", "radius");
+      bindSlider("#wm-opacity", "wmOpacity");
+      bindSlider("#wm-size", "wmSize");
+
+      MF.dropZone($("#wm-drop"), addImages);
+      renderAll();
+      setStatus("Ready. Open images to apply watermarks, filters & rounded corners.");
+    },
+    onKey(e) {
+      if (MF.typing()) return;
+      const ctrl = e.ctrlKey || e.metaKey;
+      if (ctrl && e.key.toLowerCase() === "o") { e.preventDefault(); $("#wm-open").click(); }
+    },
+  });
+})();
