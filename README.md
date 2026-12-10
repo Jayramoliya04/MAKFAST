@@ -7,6 +7,7 @@ A Windows desktop app with three offline file tools in one window.
 | **Image Compressor** | Compresses many images to a maximum size (KB) as JPG / PNG / WEBP / BMP / TIFF. Uses several CPU threads, supports drag & drop, shows a before/after preview, and remembers your settings. |
 | **PDF Tools** | Opens one or more PDFs (merge), then rotates, reorders and deletes pages, with undo. Saves the result as one PDF or splits it into parts (ZIP or folder). |
 | **PDF to Image** *(Web)* | Converts PDF pages into high-quality JPG (60%–100%) or PNG images at 72–300 DPI with Grid/List thumbnail preview, individual/custom range selection, image gallery, and ZIP export. |
+| **Extract PDF Images** *(Web)* | Pulls out every photo and graphic embedded inside one or more PDFs as separate image files (PNG/JPG) with duplicate filtering and bulk ZIP download. |
 | **Manual Image Crop** | Crops a folder of images one by one, with fixed ratios (1:1, 4:3, 16:9, …), a box you can move and resize, and keyboard shortcuts. Originals are never changed. |
 
 ## Use it online or locally in one Web App (no install)
