@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/cropper.min.css">
-<link rel="stylesheet" href="css/app.css?v=2.6.1">
+<link rel="stylesheet" href="css/app.css?v=2.7.0">
 <script>
   // apply the saved theme before the page paints (no flash)
   try { var t = localStorage.getItem("mf-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -58,7 +58,13 @@
       <img src="assets/logo.webp" alt="MAKFAST" width="900" height="293">
       <small>ULTIMATE FILE WORKSPACE</small>
     </a>
-    <div class="nav-label">MENU</div>
+    <div class="nav-head">
+      <span class="nav-label">MENU</span>
+      <div class="nav-actions">
+        <button class="nav-edit-btn" id="nav-reset" type="button" title="Reset default order" hidden>Reset</button>
+        <button class="nav-edit-btn" id="nav-customize" type="button" title="Reorder menu tools">Customize</button>
+      </div>
+    </div>
     <nav class="nav" aria-label="Tools">
       <a href="#/home" data-page="home" style="--tool: var(--c-home)"><span class="ico"><svg width="18" height="18"><use href="#i-home"/></svg></span>Home<span class="num">1</span></a>
       <a href="#/compressor" data-page="compressor" style="--tool: var(--c-compressor)"><span class="ico"><svg width="18" height="18"><use href="#i-image"/></svg></span>Image Compressor<span class="num">2</span></a>
@@ -75,7 +81,7 @@
     <div class="side-foot">
       <div class="privacy"><b>●</b> Your files never leave this device. Everything runs in your browser.</div>
       <button class="btn block theme-toggle" type="button"></button>
-      <div class="ver">v2.6 · 10 TOOLS</div>
+      <div class="ver">v2.7 · 10 TOOLS</div>
     </div>
   </aside>
 
@@ -921,17 +927,17 @@
 <script src="vendor/pdf-lib.min.js"></script>
 <script src="vendor/pdf.min.js"></script>
 <script src="vendor/cropper.min.js"></script>
-<script src="js/app.js?v=2.6.1"></script>
-<script src="js/motion.js?v=2.6.1"></script>
-<script src="js/compressor.js?v=2.6.1"></script>
-<script src="js/pdftools.js?v=2.6.1"></script>
-<script src="js/pdf2img.js?v=2.6.1"></script>
-<script src="js/extract_images.js?v=2.6.1"></script>
-<script src="js/img2pdf.js?v=2.6.1"></script>
-<script src="js/pdf_compress.js?v=2.6.1"></script>
-<script src="js/sign_pdf.js?v=2.6.1"></script>
-<script src="js/img_convert.js?v=2.6.1"></script>
-<script src="js/img_studio.js?v=2.6.1"></script>
-<script src="js/crop.js?v=2.6.1"></script>
+<script src="js/app.js?v=2.7.0"></script>
+<script src="js/motion.js?v=2.7.0"></script>
+<script src="js/compressor.js?v=2.7.0"></script>
+<script src="js/pdftools.js?v=2.7.0"></script>
+<script src="js/pdf2img.js?v=2.7.0"></script>
+<script src="js/extract_images.js?v=2.7.0"></script>
+<script src="js/img2pdf.js?v=2.7.0"></script>
+<script src="js/pdf_compress.js?v=2.7.0"></script>
+<script src="js/sign_pdf.js?v=2.7.0"></script>
+<script src="js/img_convert.js?v=2.7.0"></script>
+<script src="js/img_studio.js?v=2.7.0"></script>
+<script src="js/crop.js?v=2.7.0"></script>
 </body>
 </html>

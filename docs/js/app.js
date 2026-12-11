@@ -206,6 +206,196 @@
   }
   paintThemeButtons();
 
+  /* -------------------------------------------------------------- tool order customizer */
+  const DEFAULT_ORDER = [
+    "compressor", "pdf", "pdf-to-image", "extract-images", "img-to-pdf",
+    "compress-pdf", "sign-pdf", "image-converter", "watermark", "crop",
+  ];
+  let toolOrder = normalizeOrder(MF.store.get("tool-order", DEFAULT_ORDER));
+
+  function normalizeOrder(list) {
+    const valid = new Set(DEFAULT_ORDER);
+    const out = [];
+    for (const id of Array.isArray(list) ? list : []) {
+      if (valid.has(id) && !out.includes(id)) out.push(id);
+    }
+    for (const id of DEFAULT_ORDER) {
+      if (!out.includes(id)) out.push(id);
+    }
+    return out;
+  }
+
+  function applyToolOrder() {
+    const nav = $(".sidebar .nav");
+    const tilesHost = $(".tiles");
+    const tabbar = $(".tabbar");
+
+    // 1. Reorder sidebar nav items (keeping Home first)
+    if (nav) {
+      const homeLink = nav.querySelector('a[data-page="home"]');
+      const byPage = new Map();
+      for (const a of nav.querySelectorAll('a[data-page]')) {
+        if (a.dataset.page !== "home") byPage.set(a.dataset.page, a);
+      }
+      const frag = document.createDocumentFragment();
+      if (homeLink) frag.appendChild(homeLink);
+      toolOrder.forEach((id, idx) => {
+        const a = byPage.get(id);
+        if (!a) return;
+        const num = a.querySelector(".num");
+        const keyLabel = idx < 8 ? String(idx + 2) : (idx === 8 ? "0" : "");
+        if (num) num.textContent = keyLabel;
+        const btns = a.querySelectorAll(".nav-sort button");
+        if (btns.length === 2) {
+          btns[0].disabled = idx === 0;
+          btns[1].disabled = idx === toolOrder.length - 1;
+        }
+        frag.appendChild(a);
+      });
+      nav.replaceChildren(frag);
+    }
+
+    // 2. Reorder Home tiles to match
+    if (tilesHost) {
+      const byHref = new Map();
+      for (const tile of tilesHost.querySelectorAll(".tile")) {
+        const id = (tile.getAttribute("href") || "").replace(/^#\/?/, "");
+        if (id) byHref.set(id, tile);
+      }
+      const frag = document.createDocumentFragment();
+      toolOrder.forEach((id, idx) => {
+        const tile = byHref.get(id);
+        if (!tile) return;
+        tile.style.setProperty("--i", String(idx));
+        frag.appendChild(tile);
+      });
+      tilesHost.replaceChildren(frag);
+    }
+
+    // 3. Reorder mobile tabbar (keeping Home first)
+    if (tabbar) {
+      const homeTab = tabbar.querySelector('a[data-page="home"]');
+      const byPage = new Map();
+      for (const a of tabbar.querySelectorAll('a[data-page]')) {
+        if (a.dataset.page !== "home") byPage.set(a.dataset.page, a);
+      }
+      const frag = document.createDocumentFragment();
+      if (homeTab) frag.appendChild(homeTab);
+      for (const id of toolOrder) {
+        const a = byPage.get(id);
+        if (a) frag.appendChild(a);
+      }
+      tabbar.replaceChildren(frag);
+    }
+  }
+
+  function moveTool(id, delta) {
+    const i = toolOrder.indexOf(id);
+    const j = i + delta;
+    if (i < 0 || j < 0 || j >= toolOrder.length) return;
+    [toolOrder[i], toolOrder[j]] = [toolOrder[j], toolOrder[i]];
+    MF.store.set("tool-order", toolOrder);
+    applyToolOrder();
+  }
+
+  function reorderToolBefore(dragId, targetId) {
+    if (!dragId || !targetId || dragId === targetId) return;
+    const from = toolOrder.indexOf(dragId);
+    const to = toolOrder.indexOf(targetId);
+    if (from < 0 || to < 0) return;
+    toolOrder.splice(from, 1);
+    const insertAt = toolOrder.indexOf(targetId);
+    toolOrder.splice(from < to ? insertAt + 1 : insertAt, 0, dragId);
+    MF.store.set("tool-order", toolOrder);
+    applyToolOrder();
+  }
+
+  function initMenuCustomizer() {
+    const sidebar = $(".sidebar");
+    const nav = $(".sidebar .nav");
+    const btnCustomize = $("#nav-customize");
+    const btnReset = $("#nav-reset");
+    if (!sidebar || !nav || !btnCustomize || !btnReset) return;
+
+    let dragId = null;
+    let editing = false;
+
+    for (const a of nav.querySelectorAll('a[data-page]')) {
+      const id = a.dataset.page;
+      if (!id || id === "home") continue;
+      a.dataset.toolItem = "1";
+      a.setAttribute("draggable", "false");
+
+      const grip = MF.el("span", { class: "nav-grip", "aria-hidden": "true" }, "⋮⋮");
+      a.prepend(grip);
+
+      const upBtn = MF.el("button", {
+        type: "button",
+        title: "Move up",
+        "aria-label": `Move ${id} up`,
+        onclick: (e) => { e.preventDefault(); e.stopPropagation(); moveTool(id, -1); },
+      }, "↑");
+      const downBtn = MF.el("button", {
+        type: "button",
+        title: "Move down",
+        "aria-label": `Move ${id} down`,
+        onclick: (e) => { e.preventDefault(); e.stopPropagation(); moveTool(id, 1); },
+      }, "↓");
+      a.append(MF.el("span", { class: "nav-sort" }, [upBtn, downBtn]));
+
+      a.addEventListener("click", (e) => {
+        if (editing) e.preventDefault();
+      });
+      a.addEventListener("dragstart", (e) => {
+        if (!editing) { e.preventDefault(); return; }
+        dragId = id;
+        a.classList.add("nav-dragging");
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", id);
+      });
+      a.addEventListener("dragend", () => {
+        dragId = null;
+        for (const elLink of nav.querySelectorAll("a")) elLink.classList.remove("nav-dragging", "nav-drop-over");
+      });
+      a.addEventListener("dragover", (e) => {
+        if (!editing || !dragId || dragId === id) return;
+        e.preventDefault();
+        for (const elLink of nav.querySelectorAll("a")) elLink.classList.remove("nav-drop-over");
+        a.classList.add("nav-drop-over");
+      });
+      a.addEventListener("drop", (e) => {
+        if (!editing || !dragId) return;
+        e.preventDefault();
+        a.classList.remove("nav-drop-over");
+        reorderToolBefore(dragId, id);
+      });
+    }
+
+    const setEditing = (next) => {
+      editing = next;
+      sidebar.classList.toggle("editing", editing);
+      btnCustomize.classList.toggle("on", editing);
+      btnCustomize.textContent = editing ? "Done" : "Customize";
+      btnReset.hidden = !editing;
+      for (const a of nav.querySelectorAll('a[data-tool-item]')) {
+        a.setAttribute("draggable", editing ? "true" : "false");
+      }
+    };
+
+    btnCustomize.addEventListener("click", () => {
+      setEditing(!editing);
+      if (!editing) MF.toast("Custom menu order saved!", "ok");
+    });
+    btnReset.addEventListener("click", () => {
+      toolOrder = DEFAULT_ORDER.slice();
+      MF.store.set("tool-order", toolOrder);
+      applyToolOrder();
+      MF.toast("Menu order reset to default.", "info");
+    });
+
+    applyToolOrder();
+  }
+
   /* -------------------------------------------------------------- router */
   const tools = {};
   MF.tool = function (id, def) { tools[id] = def; };
@@ -243,12 +433,10 @@
   document.addEventListener("keydown", (e) => {
     if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[0-9]$/.test(e.code)) {
       e.preventDefault();
-      const map = {
-        "1": "home", "2": "compressor", "3": "pdf", "4": "pdf-to-image",
-        "5": "extract-images", "6": "img-to-pdf", "7": "compress-pdf",
-        "8": "sign-pdf", "9": "image-converter", "0": "watermark",
-      };
-      const target = map[e.code.slice(5)];
+      const d = Number(e.code.slice(5));
+      if (d === 1) { location.hash = "#/home"; return; }
+      const idx = d === 0 ? 8 : d - 2;
+      const target = toolOrder[idx];
       if (target) location.hash = "#/" + target;
       return;
     }
@@ -262,5 +450,8 @@
   }
 
   // tools register in their own files; route once everything has loaded
-  window.addEventListener("DOMContentLoaded", route);
+  window.addEventListener("DOMContentLoaded", () => {
+    initMenuCustomizer();
+    route();
+  });
 })();
