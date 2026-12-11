@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/cropper.min.css">
-<link rel="stylesheet" href="css/app.css?v=2.8.1">
+<link rel="stylesheet" href="css/app.css?v=2.8.2">
 <script>
   // apply saved theme & motion preference before paint
   try {
@@ -784,7 +784,21 @@
 
           <div id="wm-text-wrap" style="margin-bottom:10px">
             <input class="field" id="wm-text" type="text" placeholder="Watermark text">
-            <div class="row" id="wm-colors" style="margin-top:8px"></div>
+            <div class="wm-color-bar">
+              <div class="row" id="wm-colors"></div>
+              <label class="wm-native-wrap" title="Pick any custom color">
+                <input type="color" id="wm-color-picker" value="#ffffff" aria-label="Custom watermark color">
+              </label>
+              <span class="wm-hex-pill" id="wm-color-hex">#FFFFFF</span>
+              <button class="btn ghost small" type="button" id="wm-palette-toggle" aria-expanded="true" style="margin-left:auto; min-height:26px; padding:3px 8px; font-size:11px">Palette ▴</button>
+            </div>
+            <div class="wm-palette-box" id="wm-palette-box">
+              <div class="wm-palette-head">
+                <span>Color Palette</span>
+                <span>Rainbow · Brown · Gray</span>
+              </div>
+              <div class="wm-palette-grid" id="wm-palette"></div>
+            </div>
           </div>
 
           <div id="wm-logo-wrap" hidden style="margin-bottom:10px">
@@ -975,17 +989,17 @@
 <script src="vendor/pdf-lib.min.js"></script>
 <script src="vendor/pdf.min.js"></script>
 <script src="vendor/cropper.min.js"></script>
-<script src="js/app.js?v=2.8.1"></script>
-<script src="js/motion.js?v=2.8.1"></script>
-<script src="js/compressor.js?v=2.8.1"></script>
-<script src="js/pdftools.js?v=2.8.1"></script>
-<script src="js/pdf2img.js?v=2.8.1"></script>
-<script src="js/extract_images.js?v=2.8.1"></script>
-<script src="js/img2pdf.js?v=2.8.1"></script>
-<script src="js/pdf_compress.js?v=2.8.1"></script>
-<script src="js/sign_pdf.js?v=2.8.1"></script>
-<script src="js/img_convert.js?v=2.8.1"></script>
-<script src="js/img_studio.js?v=2.8.1"></script>
-<script src="js/crop.js?v=2.8.1"></script>
+<script src="js/app.js?v=2.8.2"></script>
+<script src="js/motion.js?v=2.8.2"></script>
+<script src="js/compressor.js?v=2.8.2"></script>
+<script src="js/pdftools.js?v=2.8.2"></script>
+<script src="js/pdf2img.js?v=2.8.2"></script>
+<script src="js/extract_images.js?v=2.8.2"></script>
+<script src="js/img2pdf.js?v=2.8.2"></script>
+<script src="js/pdf_compress.js?v=2.8.2"></script>
+<script src="js/sign_pdf.js?v=2.8.2"></script>
+<script src="js/img_convert.js?v=2.8.2"></script>
+<script src="js/img_studio.js?v=2.8.2"></script>
+<script src="js/crop.js?v=2.8.2"></script>
 </body>
 </html>

@@ -461,6 +461,44 @@ img { max-width: 100%; }
   min-height: 62px; align-items: center;
 }
 .wm-strip .imgitem { flex: 0 0 auto; max-width: 180px; }
+.wm-color-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.wm-hex-pill {
+  font: 700 11.5px var(--mono); color: var(--text-2); padding: 3px 8px; border-radius: 999px;
+  background: var(--input); border: 1px solid var(--rim); letter-spacing: .04em;
+}
+.wm-native-wrap {
+  position: relative; width: 26px; height: 26px; border-radius: 999px; overflow: hidden; cursor: pointer;
+  border: 2px solid var(--rim-top); flex: none;
+  background: conic-gradient(#ef4444, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ec4899, #ef4444);
+  transition: transform .12s, box-shadow .12s;
+}
+.wm-native-wrap:hover { transform: scale(1.12); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 45%, transparent); }
+.wm-native-wrap input[type="color"] {
+  position: absolute; inset: -6px; width: 40px; height: 40px; opacity: 0; cursor: pointer; border: 0; padding: 0;
+}
+.wm-palette-box {
+  margin-top: 8px; padding: 8px; border-radius: 12px;
+  background: var(--input); border: 1px solid var(--rim);
+}
+.wm-palette-head {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;
+  font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3);
+}
+.wm-palette-grid {
+  display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px;
+  border-radius: 6px; overflow: hidden;
+}
+.wm-cell {
+  aspect-ratio: 1 / 1; width: 100%; border: 0; padding: 0; cursor: pointer; border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(128, 128, 160, 0.16);
+  transition: transform .1s ease, box-shadow .1s ease;
+}
+.wm-cell:hover { transform: scale(1.22); z-index: 2; position: relative; box-shadow: 0 0 0 1.5px var(--text); }
+.wm-cell.on {
+  transform: scale(1.2); z-index: 3; position: relative;
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--cyan);
+}
+.sp-swatch { border-color: color-mix(in srgb, var(--text) 28%, transparent); }
 
 /* ---------------------------------------------------------------- crop */
 .stage-wrap { position: relative; flex: 1; min-height: 300px; background: var(--input); }

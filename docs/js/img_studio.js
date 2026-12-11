@@ -25,7 +25,43 @@
     { id: "center", label: "Center" },
     { id: "tile", label: "Tiled Grid" },
   ];
-  const WM_COLORS = ["#ffffff", "#0f172a", "#FF2E93", "#22D3EE", "#FBBF24"];
+  const WM_COLORS = ["#FFFFFF", "#0F172A", "#FF2E93", "#22D3EE", "#FBBF24"];
+
+  function hslToHex(h, s, l) {
+    s /= 100; l /= 100;
+    const a = s * Math.min(l, 1 - l);
+    const f = (n) => {
+      const k = (n + h / 30) % 12;
+      const col = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+      return Math.round(255 * col).toString(16).padStart(2, "0");
+    };
+    return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
+  }
+
+  function buildPaletteColors() {
+    // 16 columns (14 rainbow hues + brown + gray) x 9 lightness rows
+    const rainbowHues = [0, 18, 36, 52, 76, 118, 152, 182, 206, 232, 260, 288, 316, 340];
+    const lightSteps = [92, 82, 70, 58, 48, 39, 30, 21, 12];
+    const graySteps = [100, 88, 76, 64, 52, 40, 28, 16, 0];
+    const out = [];
+    for (let r = 0; r < lightSteps.length; r++) {
+      const l = lightSteps[r];
+      for (const h of rainbowHues) {
+        const sat = r === 0 ? 86 : r >= 7 ? 88 : 94;
+        out.push(hslToHex(h, sat, l));
+      }
+      // Column 15: Brown
+      out.push(hslToHex(26, r === 0 ? 48 : 54, Math.max(10, l - 2)));
+      // Column 16: Grayscale (White -> Black)
+      out.push(hslToHex(0, 0, graySteps[r]));
+    }
+    return out;
+  }
+  const WM_PALETTE = buildPaletteColors();
+
+  function normHex(col) {
+    return /^#[0-9a-f]{6}$/i.test(String(col || "").trim()) ? String(col).trim().toUpperCase() : "#FFFFFF";
+  }
   const OUT_FORMATS = [
     { id: "png", label: "PNG", mime: "image/png", ext: "png" },
     { id: "jpg", label: "JPG", mime: "image/jpeg", ext: "jpg" },
@@ -348,7 +384,11 @@
     for (const c of document.querySelectorAll("#wm-modes .chip")) c.classList.toggle("on", c.dataset.v === settings.wmMode);
     for (const c of document.querySelectorAll("#wm-pos .chip")) c.classList.toggle("on", c.dataset.v === settings.wmPos);
     for (const c of document.querySelectorAll("#wm-outfmt .chip")) c.classList.toggle("on", c.dataset.v === settings.format);
-    for (const c of document.querySelectorAll("#wm-colors .sp-swatch")) c.classList.toggle("on", c.dataset.v === settings.wmColor);
+    const curCol = normHex(settings.wmColor);
+    for (const c of document.querySelectorAll("#wm-colors .sp-swatch")) c.classList.toggle("on", normHex(c.dataset.v) === curCol);
+    for (const c of document.querySelectorAll("#wm-palette .wm-cell")) c.classList.toggle("on", c.dataset.v === curCol);
+    if ($("#wm-color-picker")) $("#wm-color-picker").value = curCol.toLowerCase();
+    if ($("#wm-color-hex")) $("#wm-color-hex").textContent = curCol;
 
     $("#wm-text-wrap").hidden = settings.wmMode !== "text";
     $("#wm-logo-wrap").hidden = settings.wmMode !== "logo";
@@ -435,13 +475,38 @@
         }, p.label));
       }
 
+      const setWmColor = (hex) => {
+        settings.wmColor = normHex(hex);
+        saveSettings();
+        renderControls();
+        paintLivePreview();
+      };
+
       const cHost = $("#wm-colors");
       for (const col of WM_COLORS) {
         cHost.append(el("button", {
-          class: "sp-swatch", type: "button", "data-v": col, style: { background: col },
-          onclick: () => { settings.wmColor = col; saveSettings(); renderControls(); paintLivePreview(); },
+          class: "sp-swatch", type: "button", "data-v": col, title: col, style: { background: col },
+          onclick: () => setWmColor(col),
         }));
       }
+
+      const palHost = $("#wm-palette");
+      for (const hex of WM_PALETTE) {
+        palHost.append(el("button", {
+          class: "wm-cell", type: "button", "data-v": hex, title: hex, "aria-label": `Color ${hex}`,
+          style: { background: hex },
+          onclick: () => setWmColor(hex),
+        }));
+      }
+
+      $("#wm-color-picker").addEventListener("input", (e) => setWmColor(e.target.value));
+      $("#wm-palette-toggle").addEventListener("click", () => {
+        const box = $("#wm-palette-box");
+        box.hidden = !box.hidden;
+        const open = !box.hidden;
+        $("#wm-palette-toggle").setAttribute("aria-expanded", String(open));
+        $("#wm-palette-toggle").textContent = open ? "Palette ▴" : "Palette ▾";
+      });
 
       const oHost = $("#wm-outfmt");
       for (const o of OUT_FORMATS) {
