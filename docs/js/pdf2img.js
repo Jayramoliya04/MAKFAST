@@ -517,12 +517,19 @@
     setStatus(`Converting ${targetPages.length} page${targetPages.length === 1 ? "" : "s"} to ${fmtObj.label} at ${settings.dpi} DPI…`);
 
     try {
+      const MAX_CANVAS_PIXELS = 16_000_000;
       const results = [];
       for (let i = 0; i < targetPages.length; i++) {
         const pageNum = targetPages[i];
         setStatus(`Converting page ${pageNum} (${i + 1} of ${targetPages.length})…`);
         const page = await pdfDoc.getPage(pageNum);
-        const vp = page.getViewport({ scale });
+        let pageScale = scale;
+        let vp = page.getViewport({ scale: pageScale });
+        const area = vp.width * vp.height;
+        if (area > MAX_CANVAS_PIXELS) {
+          pageScale *= Math.sqrt(MAX_CANVAS_PIXELS / area);
+          vp = page.getViewport({ scale: pageScale });
+        }
         const w = Math.max(1, Math.ceil(vp.width));
         const h = Math.max(1, Math.ceil(vp.height));
 

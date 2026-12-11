@@ -263,7 +263,15 @@
     mount() {
       $("#c-threads").textContent = `${Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1))} at a time · runs on your device`;
       $("#c-kb").value = settings.kb;
-      $("#c-kb").addEventListener("change", () => { const v = Number($("#c-kb").value); if (v >= 5) { settings.kb = v; save(); paintPresets(); } });
+      $("#c-kb").addEventListener("change", () => {
+        const raw = Number($("#c-kb").value);
+        const clamped = Number.isFinite(raw) ? Math.max(5, Math.round(raw)) : settings.kb;
+        if (raw !== clamped) toast("Minimum target size is 5 KB.", "info");
+        $("#c-kb").value = clamped;
+        settings.kb = clamped;
+        save();
+        paintPresets();
+      });
       $("#c-kb").addEventListener("input", paintPresets);
       const presets = $("#c-presets");
       for (const kb of PRESETS) presets.append(el("button", { class: "chip", type: "button", "data-kb": kb, onclick: () => { $("#c-kb").value = kb; settings.kb = kb; save(); paintPresets(); } }, String(kb)));

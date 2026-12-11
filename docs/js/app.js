@@ -453,16 +453,28 @@
   let current = null;
 
   function show(id) {
-    if (!$(`.page[data-page="${id}"]`)) id = "home";
+    if (!$$(".page").find((p) => p.dataset.page === id)) id = "home";
     if (id === current) return;
+    if (current === "home" && id !== "home") {
+      const hs = $("#home-search");
+      if (hs && hs.value) {
+        hs.value = "";
+        hs.dispatchEvent(new Event("input"));
+      }
+    }
     if (current && tools[current]?.onHide) tools[current].onHide();
     current = id;
     for (const p of $$(".page")) p.classList.toggle("active", p.dataset.page === id);
     for (const a of $$("[data-page]")) if (a.tagName === "A") a.classList.toggle("active", a.dataset.page === id);
+    const activeTab = $(".tabbar a.active");
+    if (activeTab && typeof activeTab.scrollIntoView === "function") {
+      activeTab.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+    }
     const t = tools[id];
     if (t && !t._mounted) { t._mounted = true; t.mount && t.mount(); }
     if (t?.onShow) t.onShow();
-    $("#main").scrollTop = 0;
+    if ($("#main")) $("#main").scrollTop = 0;
+    window.scrollTo(0, 0);
     const names = {
       home: "MAKFAST: File Workspace",
       compressor: "Image Compressor · MAKFAST",
@@ -497,8 +509,10 @@
   });
 
   /* -------------------------------------------------------------- offline */
-  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch((err) => console.warn("SW registration failed:", err));
+    });
   }
 
   // tools register in their own files; route once everything has loaded

@@ -162,23 +162,28 @@
       return;
     }
 
-    let password = "";
     let doc = null;
-    while (true) {
-      try {
-        doc = await pdfjsLib.getDocument({ data: bytes.slice(), password: password || undefined, isEvalSupported: false }).promise;
-        break;
-      } catch (err) {
-        if (err && err.name === "PasswordException") {
-          const msg = err.code === 2 ? "Incorrect password. Try again." : "";
-          const pw = await promptPassword(file.name, msg);
-          if (pw === null) return;
-          password = pw;
-        } else {
-          toast("Could not open PDF. It may be corrupted.", "err");
-          return;
-        }
+    try {
+      doc = await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
+    } catch (err) {
+      if (err && err.name === "PasswordException") {
+        toast("Encrypted / password-protected PDFs cannot be signed safely in the browser. Unlock the PDF first.", "err");
+      } else {
+        toast("Could not open PDF. It may be corrupted.", "err");
       }
+      return;
+    }
+
+    try {
+      await PDFLib.PDFDocument.load(bytes);
+    } catch (err) {
+      try { doc.destroy(); } catch (e) {}
+      if (err && /encrypt/i.test(err.message || "")) {
+        toast("This PDF is encrypted and cannot be modified safely. Unlock or re-save it without encryption first.", "err");
+      } else {
+        toast("Could not parse PDF structure for signing.", "err");
+      }
+      return;
     }
 
     clearPdf();
@@ -354,19 +359,52 @@
     setStatus("Embedding signatures and building signed PDF…");
 
     try {
-      const outDoc = await PDFLib.PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+      const outDoc = await PDFLib.PDFDocument.load(pdfBytes);
       const pdfPages = outDoc.getPages();
+      const embeddedCache = new Map();
 
       for (const p of placements) {
         const page = pdfPages[p.pageNum - 1];
         if (!page) continue;
-        const { width, height } = page.getSize();
-        const embedded = await outDoc.embedPng(p.pngBytes);
-        const drawW = width * p.wNorm;
+        const box = (typeof page.getCropBox === "function" ? page.getCropBox() : null) || page.getMediaBox();
+        const rot = (((page.getRotation && page.getRotation().angle) || 0) % 360 + 360) % 360;
+        const visW = (rot === 90 || rot === 270) ? box.height : box.width;
+        const visH = (rot === 90 || rot === 270) ? box.width : box.height;
+
+        let embedded = embeddedCache.get(p.pngBytes);
+        if (!embedded) {
+          embedded = await outDoc.embedPng(p.pngBytes);
+          embeddedCache.set(p.pngBytes, embedded);
+        }
+
+        const drawW = visW * p.wNorm;
         const drawH = drawW * p.aspect;
-        const x = width * p.xNorm;
-        const y = Math.max(0, height - (height * p.yNorm) - drawH);
-        page.drawImage(embedded, { x, y, width: drawW, height: drawH });
+        const vx = visW * p.xNorm;
+        const vyTop = visH * p.yNorm;
+        const vyBottom = vyTop + drawH;
+
+        let x, y;
+        if (rot === 90) {
+          x = box.x + vyBottom;
+          y = box.y + vx;
+        } else if (rot === 180) {
+          x = box.x + box.width - vx;
+          y = box.y + vyBottom;
+        } else if (rot === 270) {
+          x = box.x + box.width - vyBottom;
+          y = box.y + box.height - vx;
+        } else {
+          x = box.x + vx;
+          y = Math.max(box.y, box.y + box.height - vyBottom);
+        }
+
+        page.drawImage(embedded, {
+          x,
+          y,
+          width: drawW,
+          height: drawH,
+          rotate: rot ? PDFLib.degrees(rot) : undefined,
+        });
       }
 
       const bytes = await outDoc.save();

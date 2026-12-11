@@ -144,8 +144,6 @@
       try { it.doc.destroy(); } catch (e) {}
     }
     items = [];
-    Object.assign(settings, DEFAULT_SETTINGS);
-    saveSettings();
     $("#cp-bar").style.width = "0%";
     renderAll();
     setStatus("Ready. Add or drop PDFs to reduce file size locally.");
@@ -165,15 +163,22 @@
   }
 
   async function compressOne(it, dpi, qualityPct, onPageProgress) {
+    const MAX_CANVAS_PIXELS = 16_000_000;
     const outDoc = await PDFLib.PDFDocument.create();
-    const scale = dpi / 72;
+    const baseScale = dpi / 72;
     const q = qualityPct / 100;
 
     for (let p = 1; p <= it.pageCount; p++) {
       onPageProgress(p, it.pageCount);
       const page = await it.doc.getPage(p);
       const baseVp = page.getViewport({ scale: 1 });
-      const renderVp = page.getViewport({ scale });
+      let scale = baseScale;
+      let renderVp = page.getViewport({ scale });
+      const area = renderVp.width * renderVp.height;
+      if (area > MAX_CANVAS_PIXELS) {
+        scale *= Math.sqrt(MAX_CANVAS_PIXELS / area);
+        renderVp = page.getViewport({ scale });
+      }
 
       const canvas = el("canvas", {
         width: Math.max(1, Math.ceil(renderVp.width)),

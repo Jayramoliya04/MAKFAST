@@ -30,14 +30,18 @@
       setStatus(`Opening ${file.name}…`);
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());
+        await PDFLib.PDFDocument.load(bytes);
         const doc = await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
         const s = sources.length;
         sources.push({ name: file.name, bytes, doc, lib: null, color: SOURCE_COLORS[s % SOURCE_COLORS.length] });
         for (let i = 0; i < doc.numPages; i++) pages.push({ id: nextId++, src: s, index: i, rot: 0 });
         added++;
       } catch (err) {
-        if (err && err.name === "PasswordException") toast(`${file.name} needs a password and was skipped.`, "err");
-        else toast(`Could not open ${file.name}. It may be damaged.`, "err");
+        if ((err && err.name === "PasswordException") || (err && /encrypt/i.test(err.message || ""))) {
+          toast(`${file.name} is encrypted / password-protected and was skipped.`, "err");
+        } else {
+          toast(`Could not open ${file.name}. It may be damaged.`, "err");
+        }
       }
     }
     if (!added) undo.pop();
@@ -253,7 +257,7 @@
   /* ---------------------------------------------------------------- build */
   async function libDoc(s) {
     const src = sources[s];
-    if (!src.lib) src.lib = await PDFLib.PDFDocument.load(src.bytes, { ignoreEncryption: true });
+    if (!src.lib) src.lib = await PDFLib.PDFDocument.load(src.bytes);
     return src.lib;
   }
   async function build(list) {
