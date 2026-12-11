@@ -251,6 +251,7 @@
       const origTotal = items.reduce((a, x) => a + x.size, 0);
       const outTotal = items.reduce((a, x) => a + (x.outSize || x.size), 0);
       const saved = Math.max(0, origTotal - outTotal);
+      MF.stats.record(compressedCount, saved);
       setStatus(`Finished ${compressedCount} PDF(s) · Saved ${formatSize(saved)} total.`);
       toast(`Compression complete! Saved ${formatSize(saved)}.`, "ok");
     } catch (err) {
@@ -316,6 +317,7 @@
     $("#cp-start").disabled = busy || !items.length;
     const readyCount = items.filter((x) => x.outBlob).length;
     $("#cp-zip").disabled = busy || readyCount === 0;
+    if ($("#cp-send")) $("#cp-send").disabled = busy || readyCount === 0;
   }
 
   function renderQueue() {
@@ -390,6 +392,7 @@
   };
 
   /* ---------------------------------------------------------------- mount */
+  MF.registerReceiver("compress-pdf", "pdf", addFiles);
   MF.tool("compress-pdf", {
     mount() {
       const pick = async () => addFiles(await MF.pickFiles({ accept: "application/pdf,.pdf", multiple: true }));
@@ -398,6 +401,10 @@
       $("#cp-clear").addEventListener("click", resetAll);
       $("#cp-start").addEventListener("click", startCompression);
       $("#cp-zip").addEventListener("click", downloadAllZip);
+      if ($("#cp-send")) $("#cp-send").addEventListener("click", () => {
+        const ready = items.filter((x) => x.outBlob).map((x) => ({ blob: x.outBlob, name: x.outName }));
+        MF.pickSendTarget("pdf", ready);
+      });
 
       const presetBox = $("#cp-presets");
       for (const p of PRESETS) {

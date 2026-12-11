@@ -410,6 +410,7 @@
       const bytes = await outDoc.save();
       lastSignedBlob = new Blob([bytes], { type: "application/pdf" });
       MF.download(lastSignedBlob, lastSignedName);
+      MF.stats.record(1, 0);
       setStatus(`Saved ${lastSignedName} (${placements.length} placement${placements.length === 1 ? "" : "s"} · ${formatSize(lastSignedBlob.size)}).`);
       toast(`Downloaded ${lastSignedName}!`, "ok");
     } catch (err) {
@@ -512,6 +513,7 @@
     $("#sp-next").disabled = !pdfDoc || currentPage >= pageCount;
     $("#sp-place").disabled = busy || !pdfDoc;
     $("#sp-save").disabled = busy || !pdfDoc || !placements.length;
+    if ($("#sp-send")) $("#sp-send").disabled = busy || !lastSignedBlob;
   }
 
   function paintSelectionControls() {
@@ -531,6 +533,7 @@
   };
 
   /* ---------------------------------------------------------------- mount */
+  MF.registerReceiver("sign-pdf", "pdf", (files) => files[0] && openPdfFiles([files[0]]));
   MF.tool("sign-pdf", {
     mount() {
       initSignaturePad();
@@ -542,6 +545,9 @@
       $("#sp-pad-clear").addEventListener("click", clearPad);
       $("#sp-place").addEventListener("click", () => placeOnCurrentPage());
       $("#sp-save").addEventListener("click", saveSignedPdf);
+      if ($("#sp-send")) $("#sp-send").addEventListener("click", () => {
+        if (lastSignedBlob) MF.pickSendTarget("pdf", [{ blob: lastSignedBlob, name: lastSignedName }]);
+      });
 
       $("#sp-prev").addEventListener("click", async () => {
         if (currentPage > 1) { currentPage--; renderAll(); await renderPdfPage(); }

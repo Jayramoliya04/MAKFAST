@@ -52,6 +52,7 @@
     $("#k-count").textContent = images.length ? `${done} / ${images.length} cropped` : "";
     $("#k-zip").disabled = !done;
     $("#k-zip").lastChild.textContent = done ? `Download ZIP (${done})` : "Download ZIP";
+    if ($("#k-send")) $("#k-send").disabled = !done;
     list.querySelector(".cur")?.scrollIntoView({ block: "nearest" });
   }
 
@@ -115,6 +116,7 @@
     const blob = await new Promise((res) => canvas.toBlob(res, type, 0.95));
     if (!blob) { toast("Could not crop this image.", "err"); return false; }
     im.result = blob;
+    MF.stats.record(1, 0);
     im.outName = MF.stem(im.file.name) + "." + OUT_TYPES[type];
     im.data = d;
     if (outDir) await writeToFolder(im);
@@ -175,6 +177,7 @@
   }
 
   /* ---------------------------------------------------------------- mount */
+  MF.registerReceiver("crop", "image", addFiles);
   MF.tool("crop", {
     mount() {
       const box = $("#k-ratios");
@@ -190,6 +193,10 @@
       $("#k-savenext").addEventListener("click", saveAndNext);
       $("#k-reset").addEventListener("click", () => cropper && cropper.reset());
       $("#k-zip").addEventListener("click", downloadZip);
+      if ($("#k-send")) $("#k-send").addEventListener("click", () => {
+        const done = images.filter((i) => i.result).map((i) => ({ blob: i.result, name: i.outName }));
+        MF.pickSendTarget("image", done);
+      });
       $("#k-zin").addEventListener("click", () => cropper && cropper.zoom(0.15));
       $("#k-zout").addEventListener("click", () => cropper && cropper.zoom(-0.15));
       $("#k-fit").addEventListener("click", zoomFit);

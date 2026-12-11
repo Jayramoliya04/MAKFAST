@@ -91,6 +91,7 @@
   let busy = false;
   let previewCache = null; // {id, canvas, w, h}
   let previewRaf = null;
+  let compareMode = false;
 
   const settings = Object.assign({}, DEFAULT_SETTINGS, MF.store.get("img_studio", {}));
   const saveSettings = () => MF.store.set("img_studio", settings);
@@ -296,6 +297,16 @@
     previewCanvas.height = rendered.height;
     previewCanvas.getContext("2d").drawImage(rendered, 0, 0);
     rendered.width = 0; rendered.height = 0;
+
+    const origCanvas = $("#wm-orig-canvas");
+    if (origCanvas) {
+      origCanvas.width = previewCache.w;
+      origCanvas.height = previewCache.h;
+      origCanvas.getContext("2d").drawImage(previewCache.canvas, 0, 0);
+    }
+    wrap.classList.toggle("is-cmp", compareMode);
+    if ($("#wm-cmp-line")) $("#wm-cmp-line").hidden = !compareMode;
+    if (origCanvas) origCanvas.hidden = !compareMode;
   }
 
   function schedulePreview() {
@@ -345,6 +356,7 @@
         await new Promise((r) => setTimeout(r, 0));
       }
       outputs = results;
+      MF.stats.record(outputs.length, 0);
       setStatus(`Processed ${outputs.length} image${outputs.length === 1 ? "" : "s"} (${fmtObj.label}).`);
       toast(`Processed ${outputs.length} image${outputs.length === 1 ? "" : "s"}!`, "ok");
     } catch (err) {
@@ -409,8 +421,13 @@
 
     $("#wm-run").disabled = busy || !items.length;
     $("#wm-zip").disabled = busy || !outputs.length;
+    if ($("#wm-send")) $("#wm-send").disabled = busy || !outputs.length;
     const curOut = outputs.find((o) => o.id === activeId);
     $("#wm-dl-one").hidden = !curOut;
+    if ($("#wm-compare-toggle")) {
+      $("#wm-compare-toggle").disabled = !items.length;
+      $("#wm-compare-toggle").classList.toggle("on", compareMode);
+    }
   }
 
   function renderItemList() {
@@ -438,6 +455,7 @@
   };
 
   /* ---------------------------------------------------------------- mount */
+  MF.registerReceiver("watermark", "image", addImages);
   MF.tool("watermark", {
     mount() {
       const pick = async () => addImages(await MF.pickFiles({ accept: "image/*", multiple: true }));
@@ -446,6 +464,35 @@
       $("#wm-clear").addEventListener("click", resetAll);
       $("#wm-run").addEventListener("click", processAll);
       $("#wm-zip").addEventListener("click", downloadZip);
+      if ($("#wm-send")) $("#wm-send").addEventListener("click", () => {
+        MF.pickSendTarget("image", outputs.map((o) => ({ blob: o.blob, name: o.name })));
+      });
+      if ($("#wm-compare-toggle")) {
+        $("#wm-compare-toggle").addEventListener("click", () => {
+          compareMode = !compareMode;
+          renderControls();
+          paintLivePreview();
+        });
+      }
+      const wrap = $("#wm-preview-wrap");
+      if (wrap) {
+        let cmpDrag = false;
+        const setPos = (cx) => {
+          const r = wrap.getBoundingClientRect();
+          if (!r.width) return;
+          const pct = Math.max(0, Math.min(100, ((cx - r.left) / r.width) * 100));
+          wrap.style.setProperty("--pos", pct.toFixed(2) + "%");
+        };
+        wrap.addEventListener("pointerdown", (e) => {
+          if (!compareMode) return;
+          cmpDrag = true;
+          wrap.setPointerCapture(e.pointerId);
+          setPos(e.clientX);
+        });
+        wrap.addEventListener("pointermove", (e) => { if (cmpDrag && compareMode) setPos(e.clientX); });
+        wrap.addEventListener("pointerup", () => { cmpDrag = false; });
+        wrap.addEventListener("pointercancel", () => { cmpDrag = false; });
+      }
       $("#wm-dl-one").addEventListener("click", () => {
         const curOut = outputs.find((o) => o.id === activeId);
         if (curOut) MF.download(curOut.blob, curOut.name);

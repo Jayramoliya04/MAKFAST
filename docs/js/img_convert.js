@@ -304,6 +304,8 @@
       }
 
       if (doneCount) {
+        const saved = items.filter((i) => i.status === "done").reduce((s, i) => s + Math.max(0, i.size - i.outSize), 0);
+        MF.stats.record(doneCount, saved);
         setStatus(`Converted ${doneCount} image${doneCount === 1 ? "" : "s"} to ${fmtObj.label}${failedCount ? ` (${failedCount} failed)` : ""}.`);
         toast(`Converted ${doneCount} image${doneCount === 1 ? "" : "s"} to ${fmtObj.label}!`, "ok");
       } else {
@@ -405,6 +407,7 @@
     $("#icv-start").disabled = busy || !items.length;
     const readyCount = items.filter((x) => x.outBlob).length;
     $("#icv-zip").disabled = busy || readyCount === 0;
+    if ($("#icv-send")) $("#icv-send").disabled = busy || readyCount === 0;
   }
 
   function renderQueue() {
@@ -475,6 +478,7 @@
   };
 
   /* ---------------------------------------------------------------- mount */
+  MF.registerReceiver("image-converter", "image", addFiles);
   MF.tool("image-converter", {
     mount() {
       const pick = async (dir) => addFiles(await MF.pickFiles({ accept: "image/*,.svg,.ico", multiple: true, directory: dir }));
@@ -484,6 +488,10 @@
       $("#icv-clear").addEventListener("click", resetAll);
       $("#icv-start").addEventListener("click", startConversion);
       $("#icv-zip").addEventListener("click", downloadAllZip);
+      if ($("#icv-send")) $("#icv-send").addEventListener("click", () => {
+        const ready = items.filter((x) => x.outBlob).map((x) => ({ blob: x.outBlob, name: x.outName }));
+        MF.pickSendTarget("image", ready);
+      });
 
       const fmtBox = $("#icv-format");
       for (const f of TARGET_FORMATS) {

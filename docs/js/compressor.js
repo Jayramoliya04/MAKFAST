@@ -132,11 +132,37 @@
   function compare(it) {
     if (!it.outUrl) it.outUrl = URL.createObjectURL(it.out);
     const saved = it.file.size - it.out.size;
-    MF.modal(it.file.name, el("div", {}, [
-      el("div", { class: "compare" }, [
-        el("figure", {}, [el("img", { src: it.url, alt: "Before" }), el("figcaption", {}, `Before · ${formatSize(it.file.size)}`)]),
-        el("figure", {}, [el("img", { src: it.outUrl, alt: "After" }), el("figcaption", {}, `After · ${formatSize(it.out.size)} · saved ${formatSize(saved)}`)]),
+    let mode = "slider";
+    const stageHost = el("div", {});
+    const btnSlider = el("button", { class: "chip on", type: "button", onclick: () => setMode("slider") }, "Split Slider");
+    const btnSide = el("button", { class: "chip", type: "button", onclick: () => setMode("side") }, "Side by Side");
+    const setMode = (m) => {
+      mode = m;
+      btnSlider.classList.toggle("on", m === "slider");
+      btnSide.classList.toggle("on", m === "side");
+      if (m === "slider") {
+        stageHost.replaceChildren(
+          MF.compareSlider(it.url, it.outUrl, `Before · ${formatSize(it.file.size)}`, `After · ${formatSize(it.out.size)}`),
+          el("p", { class: "hint", style: { textAlign: "center", marginTop: "8px" } }, `Drag slider left/right · Saved ${formatSize(saved)}`)
+        );
+      } else {
+        stageHost.replaceChildren(el("div", { class: "compare" }, [
+          el("figure", {}, [el("img", { src: it.url, alt: "Before" }), el("figcaption", {}, `Before · ${formatSize(it.file.size)}`)]),
+          el("figure", {}, [el("img", { src: it.outUrl, alt: "After" }), el("figcaption", {}, `After · ${formatSize(it.out.size)} · saved ${formatSize(saved)}`)]),
+        ]));
+      }
+    };
+    setMode("slider");
+    let close = null;
+    close = MF.modal(it.file.name, el("div", {}, [
+      el("div", { class: "row", style: { marginBottom: "10px", justifyContent: "space-between" } }, [
+        el("div", { class: "chips" }, [btnSlider, btnSide]),
+        el("button", {
+          class: "btn small", type: "button",
+          onclick: () => { if (close) close(); MF.pickSendTarget("image", [{ blob: it.out, name: it.outName }]); },
+        }, "Send to →"),
       ]),
+      stageHost,
       el("div", { class: "row", style: { marginTop: "14px", justifyContent: "flex-end" } }, [
         el("button", { class: "btn primary", type: "button", onclick: () => MF.download(it.out, it.outName) }, "Download"),
       ]),
@@ -156,6 +182,7 @@
     $("#c-empty").hidden = n > 0;
     $("#c-start").disabled = running || !items.some((i) => i.status === "waiting");
     $("#c-zip").disabled = running || !done.length;
+    if ($("#c-send")) $("#c-send").disabled = running || !done.length;
     const finished = done.length + bad;
     $("#c-bar").style.width = n ? (100 * finished / n) + "%" : "0";
     if (running && finished > 0) {
@@ -225,6 +252,8 @@
     log(stopped ? "Stopped." : `Finished in ${took}.`);
     refresh();
     if (!stopped && done) {
+      const batchSaved = queue.filter((i) => i.status === "done").reduce((s, i) => s + Math.max(0, i.file.size - i.out.size), 0);
+      MF.stats.record(done, batchSaved);
       if (settings.sound) MF.beep();
       toast(`All done! ${done} image${done === 1 ? "" : "s"} compressed. Click “Download all (ZIP)”.`, "ok");
     }
@@ -259,6 +288,7 @@
   }
 
   /* ---------------------------------------------------------------- mount */
+  MF.registerReceiver("compressor", "image", addFiles);
   MF.tool("compressor", {
     mount() {
       $("#c-threads").textContent = `${Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1))} at a time · runs on your device`;
@@ -288,6 +318,10 @@
       $("#c-stop").addEventListener("click", () => { stopped = true; status("Stopping…"); });
       $("#c-clear").addEventListener("click", clearAll);
       $("#c-zip").addEventListener("click", downloadZip);
+      if ($("#c-send")) $("#c-send").addEventListener("click", () => {
+        const done = items.filter((i) => i.status === "done").map((i) => ({ blob: i.out, name: i.outName }));
+        MF.pickSendTarget("image", done);
+      });
       MF.dropZone($("#c-drop"), addFiles);
       refresh();
     },

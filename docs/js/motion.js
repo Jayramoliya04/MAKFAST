@@ -212,14 +212,6 @@
       });
     }
     search.addEventListener("input", apply);
-
-    document.addEventListener("keydown", (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        if (location.hash && location.hash !== "#/home") location.hash = "#/home";
-        setTimeout(() => { search.focus(); search.select(); }, 40);
-      }
-    });
   }
 
   window.addEventListener("DOMContentLoaded", () => {

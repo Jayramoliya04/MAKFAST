@@ -139,17 +139,68 @@
     zone.addEventListener("drop", async (e) => {
       if (!hasFiles(e)) return;
       e.preventDefault();
+      e.stopPropagation();
       depth = 0;
       zone.classList.remove("over");
+      hideGlobalDropOverlay();
       const files = await filesFromDrop(e.dataTransfer);
       if (files.length) onFiles(files);
     });
   };
   const hasFiles = (e) => Array.from(e.dataTransfer?.types || []).includes("Files");
 
-  /** Stop the browser from opening files dropped outside a drop zone. */
+  /* -------------------------------------------------------------- global drop + clipboard paste */
+  let globalDragDepth = 0;
+  function showGlobalDropOverlay() {
+    const ov = $("#global-drop-overlay");
+    if (!ov) return;
+    const rec = receivers[current];
+    const meta = TOOL_META[current];
+    const label = rec && meta ? `Drop anywhere to load into ${meta.name}` : "Drop anywhere to open in a MAKFAST tool";
+    const sub = $("#global-drop-label");
+    if (sub) sub.textContent = label;
+    ov.hidden = false;
+  }
+  function hideGlobalDropOverlay() {
+    globalDragDepth = 0;
+    const ov = $("#global-drop-overlay");
+    if (ov) ov.hidden = true;
+  }
+
+  window.addEventListener("dragenter", (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    globalDragDepth++;
+    showGlobalDropOverlay();
+  });
   window.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
-  window.addEventListener("drop", (e) => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener("dragleave", (e) => {
+    if (!hasFiles(e) && !globalDragDepth) return;
+    globalDragDepth = Math.max(0, globalDragDepth - 1);
+    if (!globalDragDepth) hideGlobalDropOverlay();
+  });
+  window.addEventListener("drop", async (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    hideGlobalDropOverlay();
+    const files = await filesFromDrop(e.dataTransfer);
+    if (files.length) routeIncomingFiles(files, "Dropped");
+  });
+
+  document.addEventListener("paste", (e) => {
+    const dt = e.clipboardData;
+    if (!dt) return;
+    const files = Array.from(dt.files || []).filter((f) => MF.isImage(f) || MF.isPdf(f));
+    if (!files.length) return;
+    e.preventDefault();
+    // Normalize pasted image filenames like "image.png" to unique timestamps
+    const named = files.map((f, idx) => {
+      if (f.name && f.name !== "image.png") return f;
+      const ext = (f.type && f.type.split("/")[1]) || "png";
+      return new File([f], `pasted_${Date.now()}_${idx + 1}.${ext.replace("jpeg", "jpg")}`, { type: f.type || "image/png" });
+    });
+    routeIncomingFiles(named, "Pasted");
+  });
 
   MF.isImage = (f) => /^image\/(jpeg|png|webp|gif|bmp|avif|x-ms-bmp)$/i.test(f.type) ||
     /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(f.name);
@@ -245,16 +296,169 @@
 
   /* -------------------------------------------------------------- tool order customizer */
   const TOOL_META = {
-    compressor: { name: "Image Compressor", desc: "Shrink images to a target KB size", icon: "#i-image", color: "var(--c-compressor)" },
-    pdf: { name: "PDF Tools", desc: "Merge, rotate, reorder, delete and split PDFs", icon: "#i-pdf", color: "var(--c-pdf)" },
-    "pdf-to-image": { name: "PDF to Image", desc: "Convert PDF pages to JPG or PNG", icon: "#i-pdf2img", color: "var(--c-pdf2img)" },
-    "extract-images": { name: "Extract Images", desc: "Pull embedded photos & graphics out of PDFs", icon: "#i-extract", color: "var(--c-extract)" },
-    "img-to-pdf": { name: "Images to PDF", desc: "Combine JPG, PNG & WEBP images into one PDF", icon: "#i-img2pdf", color: "var(--c-img2pdf)" },
-    "compress-pdf": { name: "Compress PDF", desc: "Reduce PDF file size locally", icon: "#i-compress-pdf", color: "var(--c-pdfcompress)" },
-    "sign-pdf": { name: "Sign & Stamp PDF", desc: "Draw, type, or upload signatures & stamps", icon: "#i-sign", color: "var(--c-signpdf)" },
-    "image-converter": { name: "Image Converter", desc: "Convert between JPG, PNG, WEBP, BMP & ICO", icon: "#i-convert", color: "var(--c-imgconvert)" },
-    watermark: { name: "Watermark Studio", desc: "Text/logo watermarks, scan filters & corners", icon: "#i-studio", color: "var(--c-studio)" },
-    crop: { name: "Image Crop", desc: "Crop images one by one with preset ratios", icon: "#i-crop", color: "var(--c-cropper)" },
+    compressor: { name: "Image Compressor", desc: "Shrink images to a target KB size", icon: "#i-image", color: "var(--c-compressor)", kind: "image" },
+    "image-resizer": { name: "Image Resizer", desc: "Passport, exam forms, social & custom pixel sizes", icon: "#i-resize", color: "var(--c-resizer)", kind: "image" },
+    pdf: { name: "PDF Tools", desc: "Merge, rotate, reorder, delete and split PDFs", icon: "#i-pdf", color: "var(--c-pdf)", kind: "pdf" },
+    "pdf-to-image": { name: "PDF to Image", desc: "Convert PDF pages to JPG or PNG", icon: "#i-pdf2img", color: "var(--c-pdf2img)", kind: "pdf" },
+    "extract-images": { name: "Extract Images", desc: "Pull embedded photos & graphics out of PDFs", icon: "#i-extract", color: "var(--c-extract)", kind: "pdf" },
+    "img-to-pdf": { name: "Images to PDF", desc: "Combine JPG, PNG & WEBP images into one PDF", icon: "#i-img2pdf", color: "var(--c-img2pdf)", kind: "image" },
+    "compress-pdf": { name: "Compress PDF", desc: "Reduce PDF file size locally", icon: "#i-compress-pdf", color: "var(--c-pdfcompress)", kind: "pdf" },
+    "sign-pdf": { name: "Sign & Stamp PDF", desc: "Draw, type, or upload signatures & stamps", icon: "#i-sign", color: "var(--c-signpdf)", kind: "pdf" },
+    "pdf-watermark": { name: "PDF Page # & Stamp", desc: "Add Page Numbers & diagonal text watermarks to PDFs", icon: "#i-stamp-pdf", color: "var(--c-pdfstamp)", kind: "pdf" },
+    "image-converter": { name: "Image Converter", desc: "Convert between JPG, PNG, WEBP, BMP & ICO", icon: "#i-convert", color: "var(--c-imgconvert)", kind: "image" },
+    watermark: { name: "Watermark Studio", desc: "Text/logo watermarks, scan filters & corners", icon: "#i-studio", color: "var(--c-studio)", kind: "image" },
+    crop: { name: "Image Crop", desc: "Crop images one by one with preset ratios", icon: "#i-crop", color: "var(--c-cropper)", kind: "image" },
+  };
+
+  /* -------------------------------------------------------------- stats, handoff & split compare */
+  function renderLocalStats() {
+    const elText = $("#home-stats-text");
+    if (!elText) return;
+    const s = MF.stats.get();
+    if (!s.files) {
+      elText.textContent = "Ready · 100% local on-device processing (0 uploads)";
+      return;
+    }
+    const saved = s.savedBytes > 0 ? ` · ${MF.formatSize(s.savedBytes)} saved` : "";
+    elText.textContent = `${s.files} file${s.files === 1 ? "" : "s"} processed locally${saved}`;
+  }
+
+  MF.stats = {
+    get() {
+      const s = MF.store.get("stats", { files: 0, savedBytes: 0 });
+      return { files: Number(s.files) || 0, savedBytes: Math.max(0, Number(s.savedBytes) || 0) };
+    },
+    record(files = 0, savedBytes = 0) {
+      const cur = this.get();
+      MF.store.set("stats", {
+        files: cur.files + Math.max(0, Number(files) || 0),
+        savedBytes: cur.savedBytes + Math.max(0, Number(savedBytes) || 0),
+      });
+      renderLocalStats();
+    },
+    reset() {
+      MF.store.set("stats", { files: 0, savedBytes: 0 });
+      renderLocalStats();
+    },
+  };
+
+  const receivers = {};
+  MF.registerReceiver = function (toolId, acceptKind, fn) {
+    receivers[toolId] = { accept: acceptKind, receive: fn };
+  };
+
+  function toFileList(items) {
+    return (items || []).map((it, idx) => {
+      if (it instanceof File) return it;
+      const blob = it && (it.blob || it.outBlob || it.out || it.result);
+      const name = (it && (it.name || it.filename || it.outName)) || `makfast_${idx + 1}`;
+      const type = (blob && blob.type) || "application/octet-stream";
+      return new File([blob], name, { type });
+    });
+  }
+
+  MF.sendTo = function (targetId, items, verb = "Loaded") {
+    const files = toFileList(items);
+    if (!files.length) { MF.toast("No output files to send.", "info"); return; }
+    location.hash = "#/" + targetId;
+    setTimeout(() => {
+      const rec = receivers[targetId];
+      if (!rec) return;
+      rec.receive(files);
+      const name = TOOL_META[targetId]?.name || targetId;
+      MF.toast(`${verb} ${files.length} file${files.length === 1 ? "" : "s"} into ${name}.`, "ok");
+    }, 50);
+  };
+
+  MF.pickSendTarget = function (kind, items, verb = "Sent") {
+    const files = toFileList(items);
+    if (!files.length) { MF.toast("No ready files yet — process or convert first.", "info"); return; }
+    const targets = toolOrder.filter((id) => id !== current && TOOL_META[id]?.kind === kind && receivers[id]);
+    let close = null;
+    const grid = MF.el("div", { class: "send-grid" }, targets.map((id) => {
+      const meta = TOOL_META[id];
+      const ico = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      ico.setAttribute("width", "18");
+      ico.setAttribute("height", "18");
+      const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+      use.setAttribute("href", meta.icon);
+      ico.appendChild(use);
+      return MF.el("button", {
+        class: "send-card",
+        type: "button",
+        style: { "--tool": meta.color },
+        onclick: () => { if (close) close(); MF.sendTo(id, files, verb); },
+      }, [
+        MF.el("div", { class: "st-ico" }, ico),
+        MF.el("div", { class: "st-meta" }, [
+          MF.el("b", {}, meta.name),
+          MF.el("span", {}, meta.desc),
+        ]),
+      ]);
+    }));
+    const wrap = MF.el("div", {}, [
+      MF.el("p", { class: "hint", style: { margin: "0 0 12px" } },
+        `Send ${files.length} ${kind === "pdf" ? "PDF" : "image"} file${files.length === 1 ? "" : "s"} directly to another tool (no download needed):`),
+      grid,
+    ]);
+    close = MF.modal(`Send to Tool (${files.length})`, wrap);
+  };
+
+  function routeIncomingFiles(files, verb) {
+    const imgs = files.filter(MF.isImage);
+    const pdfs = files.filter(MF.isPdf);
+    const rec = receivers[current];
+    if (rec) {
+      if (rec.accept === "image" && imgs.length) {
+        rec.receive(imgs);
+        MF.toast(`${verb} ${imgs.length} image${imgs.length === 1 ? "" : "s"} into ${TOOL_META[current]?.name || current}.`, "ok");
+        return;
+      }
+      if (rec.accept === "pdf" && pdfs.length) {
+        rec.receive(pdfs);
+        MF.toast(`${verb} ${pdfs.length} PDF${pdfs.length === 1 ? "" : "s"} into ${TOOL_META[current]?.name || current}.`, "ok");
+        return;
+      }
+    }
+    if (imgs.length) MF.pickSendTarget("image", imgs, verb);
+    else if (pdfs.length) MF.pickSendTarget("pdf", pdfs, verb);
+    else MF.toast("Unsupported file type.", "err");
+  }
+
+  /** Interactive draggable Before / After split curtain slider. */
+  MF.compareSlider = function (beforeUrl, afterUrl, beforeLabel = "Before", afterLabel = "After") {
+    const afterImg = MF.el("img", { src: afterUrl, alt: afterLabel, draggable: "false" });
+    const beforeImg = MF.el("img", { src: beforeUrl, alt: beforeLabel, draggable: "false" });
+    const beforeLayer = MF.el("div", { class: "cmp-before" }, [
+      beforeImg,
+      MF.el("span", { class: "cmp-tag cmp-tag-l" }, beforeLabel),
+    ]);
+    const handle = MF.el("div", { class: "cmp-handle", "aria-hidden": "true" }, "↔");
+    const line = MF.el("div", { class: "cmp-line" }, handle);
+    const wrap = MF.el("div", { class: "cmp-slider", style: { "--pos": "50%" } }, [
+      afterImg,
+      MF.el("span", { class: "cmp-tag cmp-tag-r" }, afterLabel),
+      beforeLayer,
+      line,
+    ]);
+
+    let dragging = false;
+    const setFromClientX = (clientX) => {
+      const r = wrap.getBoundingClientRect();
+      if (!r.width) return;
+      const pct = Math.max(0, Math.min(100, ((clientX - r.left) / r.width) * 100));
+      wrap.style.setProperty("--pos", pct.toFixed(2) + "%");
+    };
+    wrap.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      wrap.setPointerCapture(e.pointerId);
+      setFromClientX(e.clientX);
+    });
+    wrap.addEventListener("pointermove", (e) => { if (dragging) setFromClientX(e.clientX); });
+    const end = () => { dragging = false; };
+    wrap.addEventListener("pointerup", end);
+    wrap.addEventListener("pointercancel", end);
+    return wrap;
   };
   const DEFAULT_ORDER = Object.keys(TOOL_META);
   let toolOrder = normalizeOrder(MF.store.get("tool-order", DEFAULT_ORDER));
@@ -478,12 +682,14 @@
     const names = {
       home: "MAKFAST: File Workspace",
       compressor: "Image Compressor · MAKFAST",
+      "image-resizer": "Image Resizer & Forms · MAKFAST",
       pdf: "PDF Tools · MAKFAST",
       "pdf-to-image": "PDF to Image · MAKFAST",
       "extract-images": "Extract PDF Images · MAKFAST",
       "img-to-pdf": "Images to PDF · MAKFAST",
       "compress-pdf": "Compress PDF · MAKFAST",
       "sign-pdf": "Sign & Stamp PDF · MAKFAST",
+      "pdf-watermark": "PDF Page # & Stamp · MAKFAST",
       "image-converter": "Image Converter · MAKFAST",
       watermark: "Watermark & Filters Studio · MAKFAST",
       crop: "Image Crop · MAKFAST",
@@ -494,7 +700,99 @@
   const route = () => show((location.hash.replace(/^#\/?/, "") || "home").split("?")[0]);
   window.addEventListener("hashchange", route);
 
+  /* -------------------------------------------------------------- Command Palette (Ctrl+K) + PWA Install */
+  let deferredInstall = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstall = e;
+    for (const btn of $$("#install-btn, #st-install-btn")) btn.hidden = false;
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstall = null;
+    for (const btn of $$("#install-btn, #st-install-btn")) btn.hidden = true;
+    MF.toast("MAKFAST installed on your device!", "ok");
+  });
+
+  async function triggerInstall() {
+    if (!deferredInstall) {
+      MF.toast("Use your browser menu → Install App / Add to Home Screen.", "info");
+      return;
+    }
+    deferredInstall.prompt();
+    const res = await deferredInstall.userChoice.catch(() => null);
+    if (res && res.outcome === "accepted") deferredInstall = null;
+  }
+
+  MF.openCommandPalette = function () {
+    if ($("#cmd-palette-modal")) return;
+    let close = null;
+    const input = MF.el("input", { class: "field", id: "cmd-search", type: "search", placeholder: "Jump to any tool, theme, or action…", autofocus: true });
+    const list = MF.el("div", { class: "cmd-list", id: "cmd-list" });
+    let activeIdx = 0;
+
+    const actions = [
+      { id: "home", label: "Home Workspace", sub: "Dashboard & overview", badge: "Alt+1", color: "var(--c-home)", run: () => { location.hash = "#/home"; } },
+      ...toolOrder.map((id, idx) => ({
+        id,
+        label: TOOL_META[id].name,
+        sub: TOOL_META[id].desc,
+        badge: shortcutLabel(idx) ? `Alt+${shortcutLabel(idx)}` : "",
+        color: TOOL_META[id].color,
+        run: () => { location.hash = "#/" + id; },
+      })),
+      { id: "settings", label: "Settings & Custom Order", sub: "Theme, motion, menu ordering", badge: "", color: "var(--accent)", run: () => { location.hash = "#/settings"; } },
+      { id: "theme-dark", label: "Switch to Dark Mode", sub: "Theme preference", badge: "", color: "var(--cyan)", run: () => { applyThemeChoice("dark"); MF.toast("Theme set to Dark Mode.", "ok"); } },
+      { id: "theme-light", label: "Switch to Light Mode", sub: "Theme preference", badge: "", color: "var(--warning)", run: () => { applyThemeChoice("light"); MF.toast("Theme set to Light Mode.", "ok"); } },
+      ...(deferredInstall ? [{ id: "install", label: "Install MAKFAST App", sub: "Save as desktop / offline app", badge: "PWA", color: "var(--success)", run: triggerInstall }] : []),
+    ];
+
+    let visible = actions;
+    const paint = () => {
+      const q = (input.value || "").trim().toLowerCase();
+      visible = q ? actions.filter((a) => (a.label + " " + a.sub + " " + a.id).toLowerCase().includes(q)) : actions;
+      if (activeIdx >= visible.length) activeIdx = Math.max(0, visible.length - 1);
+      if (!visible.length) {
+        list.replaceChildren(MF.el("div", { class: "hint", style: { padding: "14px", textAlign: "center" } }, "No matching tools or commands."));
+        return;
+      }
+      list.replaceChildren(...visible.map((a, i) => MF.el("button", {
+        class: "cmd-item" + (i === activeIdx ? " active" : ""),
+        type: "button",
+        style: { "--tool": a.color },
+        onclick: () => { if (close) close(); a.run(); },
+      }, [
+        MF.el("span", { class: "cmd-dot" }),
+        MF.el("span", { class: "cmd-main" }, [MF.el("b", {}, a.label), MF.el("small", {}, a.sub)]),
+        a.badge ? MF.el("span", { class: "pill" }, a.badge) : null,
+      ])));
+    };
+
+    input.addEventListener("input", () => { activeIdx = 0; paint(); });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") { e.preventDefault(); activeIdx = (activeIdx + 1) % Math.max(1, visible.length); paint(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); activeIdx = (activeIdx - 1 + Math.max(1, visible.length)) % Math.max(1, visible.length); paint(); }
+      else if (e.key === "Enter" && visible[activeIdx]) { e.preventDefault(); const fn = visible[activeIdx].run; if (close) close(); fn(); }
+    });
+
+    paint();
+    const wrap = MF.el("div", { id: "cmd-palette-modal" }, [
+      input,
+      list,
+      MF.el("div", { class: "hint", style: { marginTop: "8px", display: "flex", justifyContent: "space-between" } }, [
+        MF.el("span", {}, "↑ ↓ navigate · Enter open · Esc close"),
+        MF.el("span", {}, "Tip: Ctrl+V anywhere pastes files"),
+      ]),
+    ]);
+    close = MF.modal("Quick Launch (Ctrl+K)", wrap);
+    setTimeout(() => input.focus(), 20);
+  };
+
   document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      MF.openCommandPalette();
+      return;
+    }
     if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[0-9]$/.test(e.code)) {
       e.preventDefault();
       const d = Number(e.code.slice(5));
@@ -518,6 +816,15 @@
   // tools register in their own files; route once everything has loaded
   window.addEventListener("DOMContentLoaded", () => {
     initSettingsControls();
+    renderLocalStats();
+    for (const btn of $$("#install-btn, #st-install-btn")) btn.addEventListener("click", triggerInstall);
+    if ($("#cmd-trigger")) $("#cmd-trigger").addEventListener("click", MF.openCommandPalette);
+    if ($("#st-reset-stats")) {
+      $("#st-reset-stats").addEventListener("click", () => {
+        MF.stats.reset();
+        MF.toast("Local usage stats cleared.", "info");
+      });
+    }
     route();
   });
 })();

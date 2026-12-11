@@ -433,6 +433,7 @@
 
       extracted = results;
       if (results.length) {
+        MF.stats.record(results.length, 0);
         const totalBytes = results.reduce((acc, r) => acc + r.size, 0);
         setStatus(`Extracted ${results.length} embedded image${results.length === 1 ? "" : "s"} (${formatSize(totalBytes)}).`);
         toast(`Extracted ${results.length} embedded image${results.length === 1 ? "" : "s"}!`, "ok");
@@ -476,6 +477,7 @@
     $("#ex-extract").disabled = busy || !sources.length;
     const selCount = extracted.filter((x) => x.selected).length;
     $("#ex-zip").disabled = busy || selCount === 0;
+    if ($("#ex-send")) $("#ex-send").disabled = busy || extracted.length === 0;
     $("#ex-zip-label").textContent = selCount ? `Download ZIP (${selCount})` : "Download ZIP";
     $("#ex-gallery-ctrls").hidden = !extracted.length;
   }
@@ -620,6 +622,7 @@
   };
 
   /* ---------------------------------------------------------------- mount */
+  MF.registerReceiver("extract-images", "pdf", (files) => addFiles(files, false));
   MF.tool("extract-images", {
     mount() {
       const pick = async (replace) => addFiles(await MF.pickFiles({ accept: "application/pdf,.pdf", multiple: true }), replace);
@@ -630,6 +633,11 @@
       $("#ex-extract").addEventListener("click", startExtraction);
       $("#ex-run2").addEventListener("click", startExtraction);
       $("#ex-zip").addEventListener("click", downloadZip);
+      if ($("#ex-send")) $("#ex-send").addEventListener("click", () => {
+        const sel = extracted.filter((x) => x.selected);
+        const list = (sel.length ? sel : extracted).map((x) => ({ blob: x.blob, name: x.filename }));
+        MF.pickSendTarget("image", list);
+      });
 
       const fmtHost = $("#ex-format");
       for (const f of FORMAT_MODES) {

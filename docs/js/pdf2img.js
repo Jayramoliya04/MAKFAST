@@ -327,6 +327,7 @@
     const galleryCtrls = $("#p2i-gallery-ctrls");
     previewCtrls.hidden = !(pane === "preview" && pdfDoc);
     galleryCtrls.hidden = !(pane === "gallery" && converted.length > 0);
+    if ($("#p2i-send")) $("#p2i-send").disabled = busy || !converted.length;
 
     for (const c of document.querySelectorAll("#p2i-view-chips .chip")) {
       c.classList.toggle("on", c.dataset.v === settings.view);
@@ -567,6 +568,7 @@
 
       converted = results;
       pane = "gallery";
+      MF.stats.record(results.length, 0);
       const totalBytes = results.reduce((acc, r) => acc + r.size, 0);
       setStatus(`Converted ${results.length} image${results.length === 1 ? "" : "s"} (${fmtObj.label} · ${settings.dpi} DPI · ${formatSize(totalBytes)}).`);
       toast(`Converted ${results.length} page${results.length === 1 ? "" : "s"} to ${fmtObj.label}!`, "ok");
@@ -655,6 +657,7 @@
   };
 
   /* ---------------------------------------------------------------- mount */
+  MF.registerReceiver("pdf-to-image", "pdf", (files) => files[0] && openPdfFile([files[0]]));
   MF.tool("pdf-to-image", {
     mount() {
       observer = new IntersectionObserver((entries) => {
@@ -758,6 +761,9 @@
         paintWorkspaceBody();
       });
       $("#p2i-zip").addEventListener("click", downloadAllZip);
+      if ($("#p2i-send")) $("#p2i-send").addEventListener("click", () => {
+        MF.pickSendTarget("image", converted.map((c) => ({ blob: c.blob, name: c.filename })));
+      });
 
       MF.dropZone($("#p2i-drop"), (files) => openPdfFile(files));
       MF.dropZone($("#p2i-upload-zone"), (files) => openPdfFile(files));

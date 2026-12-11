@@ -197,6 +197,7 @@
       lastPdfBlob = new Blob([outBytes], { type: "application/pdf" });
       lastPdfName = name;
       MF.download(lastPdfBlob, lastPdfName);
+      MF.stats.record(1, 0);
       setStatus(`Created ${lastPdfName} (${items.length} page${items.length === 1 ? "" : "s"} · ${formatSize(lastPdfBlob.size)}).`);
       toast(`Created ${lastPdfName} (${formatSize(lastPdfBlob.size)})!`, "ok");
     } catch (err) {
@@ -240,6 +241,7 @@
 
     $("#i2p-build").disabled = busy || !items.length;
     $("#i2p-dl").hidden = !lastPdfBlob;
+    if ($("#i2p-send")) $("#i2p-send").hidden = !lastPdfBlob;
   }
 
   function renderQueue() {
@@ -295,6 +297,7 @@
   };
 
   /* ---------------------------------------------------------------- mount */
+  MF.registerReceiver("img-to-pdf", "image", addImages);
   MF.tool("img-to-pdf", {
     mount() {
       const pick = async () => addImages(await MF.pickFiles({ accept: "image/*", multiple: true }));
@@ -305,6 +308,9 @@
       $("#i2p-build").addEventListener("click", buildPdf);
       $("#i2p-dl").addEventListener("click", () => {
         if (lastPdfBlob) MF.download(lastPdfBlob, lastPdfName);
+      });
+      if ($("#i2p-send")) $("#i2p-send").addEventListener("click", () => {
+        if (lastPdfBlob) MF.pickSendTarget("pdf", [{ blob: lastPdfBlob, name: lastPdfName }]);
       });
 
       const psHost = $("#i2p-pagesize");

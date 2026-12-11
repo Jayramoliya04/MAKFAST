@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/cropper.min.css">
-<link rel="stylesheet" href="css/app.css?v=2.8.2">
+<link rel="stylesheet" href="css/app.css?v=3.0.0">
 <script>
   // apply saved theme & motion preference before paint
   try {
@@ -48,6 +48,10 @@
     <symbol id="i-save" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></g></symbol>
     <symbol id="i-scissors" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></g></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/></symbol>
+    <symbol id="i-resize" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></g></symbol>
+    <symbol id="i-stamp-pdf" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 14h8M10 18h4"/></g></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m22 2-7 20-4-9-9-4Z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></symbol>
   </defs>
 </svg>
@@ -67,20 +71,24 @@
     <nav class="nav" aria-label="Tools">
       <a href="#/home" data-page="home" style="--tool: var(--c-home)"><span class="ico"><svg width="18" height="18"><use href="#i-home"/></svg></span>Home<span class="num">1</span></a>
       <a href="#/compressor" data-page="compressor" style="--tool: var(--c-compressor)"><span class="ico"><svg width="18" height="18"><use href="#i-image"/></svg></span>Image Compressor<span class="num">2</span></a>
-      <a href="#/pdf" data-page="pdf" style="--tool: var(--c-pdf)"><span class="ico"><svg width="18" height="18"><use href="#i-pdf"/></svg></span>PDF Tools<span class="num">3</span></a>
-      <a href="#/pdf-to-image" data-page="pdf-to-image" style="--tool: var(--c-pdf2img)"><span class="ico"><svg width="18" height="18"><use href="#i-pdf2img"/></svg></span>PDF to Image<span class="num">4</span></a>
-      <a href="#/extract-images" data-page="extract-images" style="--tool: var(--c-extract)"><span class="ico"><svg width="18" height="18"><use href="#i-extract"/></svg></span>Extract Images<span class="num">5</span></a>
-      <a href="#/img-to-pdf" data-page="img-to-pdf" style="--tool: var(--c-img2pdf)"><span class="ico"><svg width="18" height="18"><use href="#i-img2pdf"/></svg></span>Images to PDF<span class="num">6</span></a>
-      <a href="#/compress-pdf" data-page="compress-pdf" style="--tool: var(--c-pdfcompress)"><span class="ico"><svg width="18" height="18"><use href="#i-compress-pdf"/></svg></span>Compress PDF<span class="num">7</span></a>
-      <a href="#/sign-pdf" data-page="sign-pdf" style="--tool: var(--c-signpdf)"><span class="ico"><svg width="18" height="18"><use href="#i-sign"/></svg></span>Sign &amp; Stamp PDF<span class="num">8</span></a>
-      <a href="#/image-converter" data-page="image-converter" style="--tool: var(--c-imgconvert)"><span class="ico"><svg width="18" height="18"><use href="#i-convert"/></svg></span>Image Converter<span class="num">9</span></a>
-      <a href="#/watermark" data-page="watermark" style="--tool: var(--c-studio)"><span class="ico"><svg width="18" height="18"><use href="#i-studio"/></svg></span>Watermark Studio<span class="num">0</span></a>
+      <a href="#/image-resizer" data-page="image-resizer" style="--tool: var(--c-resizer)"><span class="ico"><svg width="18" height="18"><use href="#i-resize"/></svg></span>Image Resizer<span class="num">3</span></a>
+      <a href="#/pdf" data-page="pdf" style="--tool: var(--c-pdf)"><span class="ico"><svg width="18" height="18"><use href="#i-pdf"/></svg></span>PDF Tools<span class="num">4</span></a>
+      <a href="#/pdf-to-image" data-page="pdf-to-image" style="--tool: var(--c-pdf2img)"><span class="ico"><svg width="18" height="18"><use href="#i-pdf2img"/></svg></span>PDF to Image<span class="num">5</span></a>
+      <a href="#/extract-images" data-page="extract-images" style="--tool: var(--c-extract)"><span class="ico"><svg width="18" height="18"><use href="#i-extract"/></svg></span>Extract Images<span class="num">6</span></a>
+      <a href="#/img-to-pdf" data-page="img-to-pdf" style="--tool: var(--c-img2pdf)"><span class="ico"><svg width="18" height="18"><use href="#i-img2pdf"/></svg></span>Images to PDF<span class="num">7</span></a>
+      <a href="#/compress-pdf" data-page="compress-pdf" style="--tool: var(--c-pdfcompress)"><span class="ico"><svg width="18" height="18"><use href="#i-compress-pdf"/></svg></span>Compress PDF<span class="num">8</span></a>
+      <a href="#/sign-pdf" data-page="sign-pdf" style="--tool: var(--c-signpdf)"><span class="ico"><svg width="18" height="18"><use href="#i-sign"/></svg></span>Sign &amp; Stamp PDF<span class="num">9</span></a>
+      <a href="#/pdf-watermark" data-page="pdf-watermark" style="--tool: var(--c-pdfstamp)"><span class="ico"><svg width="18" height="18"><use href="#i-stamp-pdf"/></svg></span>PDF Page # &amp; Stamp<span class="num">0</span></a>
+      <a href="#/image-converter" data-page="image-converter" style="--tool: var(--c-imgconvert)"><span class="ico"><svg width="18" height="18"><use href="#i-convert"/></svg></span>Image Converter</a>
+      <a href="#/watermark" data-page="watermark" style="--tool: var(--c-studio)"><span class="ico"><svg width="18" height="18"><use href="#i-studio"/></svg></span>Watermark Studio</a>
       <a href="#/crop" data-page="crop" style="--tool: var(--c-cropper)"><span class="ico"><svg width="18" height="18"><use href="#i-crop"/></svg></span>Image Crop</a>
     </nav>
     <div class="side-foot">
       <div class="privacy"><b>●</b> Your files never leave this device. Everything runs in your browser.</div>
+      <button class="btn small block" type="button" id="cmd-trigger"><svg width="14" height="14"><use href="#i-search"/></svg>Quick Search (Ctrl+K)</button>
+      <button class="btn primary small block" type="button" id="install-btn" hidden><svg width="14" height="14"><use href="#i-download"/></svg>Install App</button>
       <a class="btn block settings-link" href="#/settings" data-page="settings"><svg width="16" height="16"><use href="#i-settings"/></svg>Settings</a>
-      <div class="ver">v2.8 · 10 TOOLS</div>
+      <div class="ver">v3.0 · 12 TOOLS</div>
     </div>
   </aside>
 
@@ -99,17 +107,18 @@
           <p>Compress images, fix PDFs and crop photos. Everything runs in your browser, so your files never leave your device.</p>
           <div class="cta">
             <a class="btn primary" href="#/compressor"><svg width="16" height="16"><use href="#i-rocket"/></svg>Get started</a>
-            <a class="btn" href="#/pdf-to-image">PDF to Image</a>
-            <a class="btn" href="#/extract-images">Extract PDF Images</a>
+            <a class="btn" href="#/image-resizer">Image Resizer</a>
+            <a class="btn" href="#/pdf-watermark">PDF Page # &amp; Stamp</a>
           </div>
+          <div class="home-stats-pill"><i></i><span id="home-stats-text">Ready · 100% local on-device processing</span></div>
         </div>
         <img class="hero-logo" src="assets/logo.webp" alt="" width="900" height="293">
       </div>
       <div class="home-bar glass">
         <div class="chips" id="home-filter">
-          <button class="chip on" type="button" data-cat="all">All (10)</button>
-          <button class="chip" type="button" data-cat="pdf">PDF Tools (6)</button>
-          <button class="chip" type="button" data-cat="image">Image Tools (4)</button>
+          <button class="chip on" type="button" data-cat="all">All (12)</button>
+          <button class="chip" type="button" data-cat="pdf">PDF Tools (7)</button>
+          <button class="chip" type="button" data-cat="image">Image Tools (5)</button>
         </div>
         <input class="field home-search" id="home-search" type="search" placeholder="Search tools… (Ctrl+K)" aria-label="Search tools">
       </div>
@@ -118,45 +127,53 @@
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-image"/></svg></div><span class="mod">MODULE 01</span></div>
           <h3>Image Compressor</h3><p>Shrink a whole folder of images to a target size.</p><span class="open">OPEN ▶</span>
         </a>
-        <a class="tile glass" href="#/pdf" data-cat="pdf" style="--tool: var(--c-pdf); --i: 1">
+        <a class="tile glass" href="#/image-resizer" data-cat="image" style="--tool: var(--c-resizer); --i: 1">
+          <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-resize"/></svg></div><span class="mod">NEW · RESIZE</span></div>
+          <h3>Image Resizer</h3><p>Passport, exam form, social media &amp; custom pixel sizes + Max KB.</p><span class="open">OPEN ▶</span>
+        </a>
+        <a class="tile glass" href="#/pdf" data-cat="pdf" style="--tool: var(--c-pdf); --i: 2">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-pdf"/></svg></div><span class="mod">MODULE 02</span></div>
           <h3>PDF Tools</h3><p>Merge, rotate, reorder, delete and split pages.</p><span class="open">OPEN ▶</span>
         </a>
-        <a class="tile glass" href="#/pdf-to-image" data-cat="pdf" style="--tool: var(--c-pdf2img); --i: 2">
+        <a class="tile glass" href="#/pdf-to-image" data-cat="pdf" style="--tool: var(--c-pdf2img); --i: 3">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-pdf2img"/></svg></div><span class="mod">MODULE 03</span></div>
           <h3>PDF to Image</h3><p>Convert PDF pages to high-DPI JPG or PNG with ZIP export.</p><span class="open">OPEN ▶</span>
         </a>
-        <a class="tile glass" href="#/extract-images" data-cat="pdf" style="--tool: var(--c-extract); --i: 3">
+        <a class="tile glass" href="#/extract-images" data-cat="pdf" style="--tool: var(--c-extract); --i: 4">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-extract"/></svg></div><span class="mod">MODULE 04</span></div>
           <h3>Extract PDF Images</h3><p>Pull out every embedded photo &amp; graphic from PDFs as a ZIP.</p><span class="open">OPEN ▶</span>
         </a>
-        <a class="tile glass" href="#/img-to-pdf" data-cat="pdf" style="--tool: var(--c-img2pdf); --i: 4">
+        <a class="tile glass" href="#/img-to-pdf" data-cat="pdf" style="--tool: var(--c-img2pdf); --i: 5">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-img2pdf"/></svg></div><span class="mod">MODULE 05</span></div>
           <h3>Images to PDF</h3><p>Combine JPG, PNG &amp; WEBP photos into a clean PDF document.</p><span class="open">OPEN ▶</span>
         </a>
-        <a class="tile glass" href="#/compress-pdf" data-cat="pdf" style="--tool: var(--c-pdfcompress); --i: 5">
+        <a class="tile glass" href="#/compress-pdf" data-cat="pdf" style="--tool: var(--c-pdfcompress); --i: 6">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-compress-pdf"/></svg></div><span class="mod">MODULE 06</span></div>
           <h3>Compress PDF</h3><p>Shrink large PDF files quickly for forms, email &amp; WhatsApp.</p><span class="open">OPEN ▶</span>
         </a>
-        <a class="tile glass" href="#/sign-pdf" data-cat="pdf" style="--tool: var(--c-signpdf); --i: 6">
+        <a class="tile glass" href="#/sign-pdf" data-cat="pdf" style="--tool: var(--c-signpdf); --i: 7">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-sign"/></svg></div><span class="mod">MODULE 07</span></div>
           <h3>Sign &amp; Stamp PDF</h3><p>Draw, type, or upload signatures &amp; rubber stamps onto any PDF page.</p><span class="open">OPEN ▶</span>
         </a>
-        <a class="tile glass" href="#/image-converter" data-cat="image" style="--tool: var(--c-imgconvert); --i: 7">
+        <a class="tile glass" href="#/pdf-watermark" data-cat="pdf" style="--tool: var(--c-pdfstamp); --i: 8">
+          <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-stamp-pdf"/></svg></div><span class="mod">NEW · PDF STAMP</span></div>
+          <h3>PDF Page # &amp; Stamp</h3><p>Add automatic Page Numbers (1/10) &amp; diagonal text watermarks.</p><span class="open">OPEN ▶</span>
+        </a>
+        <a class="tile glass" href="#/image-converter" data-cat="image" style="--tool: var(--c-imgconvert); --i: 9">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-convert"/></svg></div><span class="mod">MODULE 08</span></div>
           <h3>Image Converter</h3><p>Convert any image (PNG, JPG, WEBP, SVG, BMP, ICO) to your target format.</p><span class="open">OPEN ▶</span>
         </a>
-        <a class="tile glass" href="#/watermark" data-cat="image" style="--tool: var(--c-studio); --i: 8">
+        <a class="tile glass" href="#/watermark" data-cat="image" style="--tool: var(--c-studio); --i: 10">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-studio"/></svg></div><span class="mod">MODULE 09</span></div>
           <h3>Watermark &amp; Studio</h3><p>Add text/logo watermarks, scan filters &amp; rounded corners in batch.</p><span class="open">OPEN ▶</span>
         </a>
-        <a class="tile glass" href="#/crop" data-cat="image" style="--tool: var(--c-cropper); --i: 9">
+        <a class="tile glass" href="#/crop" data-cat="image" style="--tool: var(--c-cropper); --i: 11">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-crop"/></svg></div><span class="mod">MODULE 10</span></div>
           <h3>Image Crop</h3><p>Crop a folder of images one by one, fast.</p><span class="open">OPEN ▶</span>
         </a>
       </div>
-      <div class="home-empty" id="home-no-match" hidden>No matching tools found. Clear the search box to see all 10 tools.</div>
-      <div class="hints"><span>▸ Drag &amp; drop files onto any tool</span><span>▸ Ctrl+K search tools</span><span>▸ Alt+1…0 quick switch</span><span>▸ Works offline after the first visit</span></div>
+      <div class="home-empty" id="home-no-match" hidden>No matching tools found. Clear the search box to see all 12 tools.</div>
+      <div class="hints"><span>▸ Drag &amp; drop files anywhere</span><span>▸ Ctrl+V paste images/PDFs</span><span>▸ Ctrl+K quick launcher</span><span>▸ Alt+1…0 quick switch</span></div>
     </section>
 
     <!-- IMAGE COMPRESSOR ---------------------------------------------- -->
@@ -165,6 +182,7 @@
         <div><div class="tag">// MODULE 01</div><h1 class="grad-text">Image Compressor</h1><p>Compress many images to a target size · <span id="c-threads"></span></p></div>
         <div class="actions">
           <button class="btn" type="button" id="c-zip" disabled><svg width="16" height="16"><use href="#i-download"/></svg>Download all (ZIP)</button>
+          <button class="btn" type="button" id="c-send" disabled><svg width="15" height="15"><use href="#i-send"/></svg>Send to →</button>
           <button class="btn danger" type="button" id="c-clear"><svg width="15" height="15"><use href="#i-x"/></svg>Clear</button>
         </div>
       </header>
@@ -356,6 +374,7 @@
               <button class="btn ghost small" type="button" id="p2i-sel-none">Deselect all</button>
             </div>
             <div class="row" id="p2i-gallery-ctrls" hidden>
+              <button class="btn small" type="button" id="p2i-send" disabled><svg width="14" height="14"><use href="#i-send"/></svg>Send to →</button>
               <button class="btn primary small" type="button" id="p2i-zip"><svg width="14" height="14"><use href="#i-download"/></svg>Download All (ZIP)</button>
             </div>
           </div>
@@ -428,6 +447,7 @@
             <div class="row" id="ex-gallery-ctrls" hidden>
               <button class="btn ghost small" type="button" id="ex-sel-all">Select all</button>
               <button class="btn ghost small" type="button" id="ex-sel-none">Deselect all</button>
+              <button class="btn small" type="button" id="ex-send" disabled><svg width="14" height="14"><use href="#i-send"/></svg>Send to →</button>
               <button class="btn primary small" type="button" id="ex-zip"><svg width="14" height="14"><use href="#i-download"/></svg><span id="ex-zip-label">Download ZIP</span></button>
             </div>
           </div>
@@ -498,6 +518,7 @@
           <div class="row" style="margin-top:12px">
             <button class="btn primary grow" type="button" id="i2p-build" disabled><svg width="16" height="16"><use href="#i-rocket"/></svg>Create PDF</button>
             <button class="btn" type="button" id="i2p-dl" hidden><svg width="15" height="15"><use href="#i-download"/></svg>Download</button>
+            <button class="btn" type="button" id="i2p-send" hidden><svg width="14" height="14"><use href="#i-send"/></svg>Send to →</button>
           </div>
         </div>
 
@@ -531,6 +552,7 @@
         <div class="actions">
           <button class="btn primary" type="button" id="cp-open"><svg width="16" height="16"><use href="#i-folder"/></svg>Add PDFs</button>
           <button class="btn" type="button" id="cp-zip" disabled><svg width="15" height="15"><use href="#i-download"/></svg>Download ZIP</button>
+          <button class="btn" type="button" id="cp-send" disabled><svg width="15" height="15"><use href="#i-send"/></svg>Send to →</button>
           <button class="btn danger" type="button" id="cp-clear"><svg width="15" height="15"><use href="#i-x"/></svg>Clear / Reset</button>
         </div>
       </header>
@@ -601,6 +623,7 @@
           <button class="btn primary" type="button" id="icv-open"><svg width="16" height="16"><use href="#i-folder"/></svg>Add Images</button>
           <button class="btn" type="button" id="icv-folder"><svg width="15" height="15"><use href="#i-folder"/></svg>Folder</button>
           <button class="btn" type="button" id="icv-zip" disabled><svg width="15" height="15"><use href="#i-download"/></svg>Download ZIP</button>
+          <button class="btn" type="button" id="icv-send" disabled><svg width="15" height="15"><use href="#i-send"/></svg>Send to →</button>
           <button class="btn danger" type="button" id="icv-clear"><svg width="15" height="15"><use href="#i-x"/></svg>Clear / Reset</button>
         </div>
       </header>
@@ -673,6 +696,7 @@
         </div>
         <div class="actions">
           <button class="btn primary" type="button" id="sp-open"><svg width="16" height="16"><use href="#i-folder"/></svg>Open PDF</button>
+          <button class="btn" type="button" id="sp-send" disabled><svg width="15" height="15"><use href="#i-send"/></svg>Send to →</button>
           <button class="btn danger" type="button" id="sp-clear"><svg width="15" height="15"><use href="#i-x"/></svg>Clear / Reset</button>
         </div>
       </header>
@@ -766,6 +790,7 @@
           <button class="btn primary" type="button" id="wm-open"><svg width="16" height="16"><use href="#i-folder"/></svg>Add Images</button>
           <button class="btn" type="button" id="wm-dl-one" hidden><svg width="15" height="15"><use href="#i-download"/></svg>Download Current</button>
           <button class="btn" type="button" id="wm-zip" disabled><svg width="15" height="15"><use href="#i-download"/></svg>Download ZIP</button>
+          <button class="btn" type="button" id="wm-send" disabled><svg width="15" height="15"><use href="#i-send"/></svg>Send to →</button>
           <button class="btn danger" type="button" id="wm-clear"><svg width="15" height="15"><use href="#i-x"/></svg>Clear / Reset</button>
         </div>
       </header>
@@ -848,7 +873,8 @@
           <div class="bar">
             <span class="label" style="margin:0">Live Studio Preview</span>
             <span class="grow"></span>
-            <span class="hint" style="margin:0">Click any image on the bottom strip to switch</span>
+            <button class="chip" type="button" id="wm-compare-toggle" disabled>Split Compare</button>
+            <span class="hint" style="margin:0">Drag slider when Compare is ON</span>
           </div>
           <div class="drop wm-stage-area" id="wm-drop" style="border:0; border-radius:0">
             <div class="empty" id="wm-empty">
@@ -857,8 +883,10 @@
               <p>Add text/logo watermarks, document scan filters, or rounded corners.</p>
               <button class="btn primary" type="button" id="wm-open2" style="margin-top:12px"><svg width="16" height="16"><use href="#i-folder"/></svg>Browse Images</button>
             </div>
-            <div class="wm-preview-wrap" id="wm-preview-wrap" hidden>
+            <div class="wm-preview-wrap" id="wm-preview-wrap" style="--pos: 50%" hidden>
               <canvas id="wm-preview-canvas"></canvas>
+              <canvas class="wm-orig-canvas" id="wm-orig-canvas" hidden></canvas>
+              <div class="cmp-line" id="wm-cmp-line" hidden><div class="cmp-handle">↔</div></div>
             </div>
           </div>
           <div class="wm-strip" id="wm-list"></div>
@@ -911,8 +939,152 @@
           <div class="bar foot">
             <span class="info grow" id="k-info">Open images to begin.</span>
             <button class="btn ghost small" type="button" id="k-reset">Reset box</button>
+            <button class="btn small" type="button" id="k-send" disabled><svg width="14" height="14"><use href="#i-send"/></svg>Send to →</button>
             <button class="btn small" type="button" id="k-zip" disabled><svg width="14" height="14"><use href="#i-download"/></svg>Download ZIP</button>
             <button class="btn primary small" type="button" id="k-savenext">Save &amp; next ↵</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- IMAGE RESIZER & FORMS ----------------------------------------- -->
+    <section class="page" data-page="image-resizer">
+      <header class="page-head">
+        <div>
+          <div class="tag">// MODULE 11 · NEW</div>
+          <h1 class="grad-text">Image Resizer &amp; Forms</h1>
+          <p>Resize images in batch for Passport photos, Exam forms, Instagram, YouTube thumbnails, or custom pixels + Max KB limit.</p>
+        </div>
+        <div class="actions">
+          <button class="btn primary" type="button" id="ir-open"><svg width="16" height="16"><use href="#i-folder"/></svg>Add Images</button>
+          <button class="btn" type="button" id="ir-folder"><svg width="15" height="15"><use href="#i-folder"/></svg>Folder</button>
+          <button class="btn" type="button" id="ir-zip" disabled><svg width="15" height="15"><use href="#i-download"/></svg>Download ZIP</button>
+          <button class="btn" type="button" id="ir-send" disabled><svg width="15" height="15"><use href="#i-send"/></svg>Send to →</button>
+          <button class="btn danger" type="button" id="ir-clear"><svg width="15" height="15"><use href="#i-x"/></svg>Clear / Reset</button>
+        </div>
+      </header>
+
+      <div class="stats">
+        <div class="stat glass" style="--c: var(--info)"><i class="dot"></i><div><b id="ir-stat-total">0</b><span>Images</span></div></div>
+        <div class="stat glass" style="--c: var(--c-resizer)"><i class="dot"></i><div><b id="ir-stat-target">413×531</b><span>Target size</span></div></div>
+        <div class="stat glass" style="--c: var(--accent)"><i class="dot"></i><div><b id="ir-stat-done">0</b><span>Resized</span></div></div>
+        <div class="stat glass" style="--c: var(--success)"><i class="dot"></i><div><b id="ir-stat-size">—</b><span>Output size</span></div></div>
+      </div>
+
+      <div class="tool-body left">
+        <div class="panel glass" style="overflow:auto">
+          <span class="label">1. One-Click Presets (Passport / Forms / Social)</span>
+          <div class="chips" id="ir-presets" style="margin-bottom:14px"></div>
+
+          <span class="label">2. Custom Dimensions (px)</span>
+          <div class="row" style="margin-bottom:8px">
+            <input class="field num grow" id="ir-width" type="number" min="1" max="8000" value="413" aria-label="Target width in pixels">
+            <span style="color:var(--text-3)">×</span>
+            <input class="field num grow" id="ir-height" type="number" min="1" max="8000" value="531" aria-label="Target height in pixels">
+          </div>
+          <label class="check" style="margin-bottom:14px"><input type="checkbox" id="ir-lock">Lock original aspect ratio</label>
+
+          <span class="label">3. Crop / Fit Mode</span>
+          <div class="chips" id="ir-fit" style="margin-bottom:14px"></div>
+
+          <span class="label">4. Output Format &amp; Optional Max KB</span>
+          <div class="chips" id="ir-format" style="margin-bottom:10px"></div>
+          <div class="row" style="margin-bottom:10px">
+            <input class="field num grow" id="ir-maxkb" type="number" min="5" step="1" placeholder="Optional max KB (e.g. 50)" aria-label="Optional max size in KB">
+            <span style="color:var(--text-2); font-size:12.5px">KB limit</span>
+          </div>
+
+          <div class="progress" style="margin-top:auto"><i id="ir-bar"></i></div>
+          <div class="status" id="ir-status">Ready.</div>
+          <button class="btn primary block" type="button" id="ir-run" disabled style="margin-top:10px">
+            <svg width="16" height="16"><use href="#i-rocket"/></svg>Resize All Images
+          </button>
+        </div>
+
+        <div class="panel glass flush">
+          <div class="drop" id="ir-drop" style="border:0; border-radius:0">
+            <div class="empty" id="ir-empty">
+              <svg class="big" width="48" height="48"><use href="#i-resize"/></svg>
+              <h3>Drop photos to resize for forms or social</h3>
+              <p>Passport (413×531), Exam Form (200×230), Instagram, YouTube, or exact pixel size + KB cap.</p>
+              <button class="btn primary" type="button" id="ir-open2" style="margin-top:12px"><svg width="16" height="16"><use href="#i-folder"/></svg>Browse Images</button>
+            </div>
+            <div class="queue" id="ir-list" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PDF PAGE NUMBERS & WATERMARK ---------------------------------- -->
+    <section class="page" data-page="pdf-watermark">
+      <header class="page-head">
+        <div>
+          <div class="tag">// MODULE 12 · NEW</div>
+          <h1 class="grad-text">PDF Page # &amp; Watermark</h1>
+          <p>Stamp crisp vector page numbers (1/10) and diagonal watermarks onto any PDF locally.</p>
+        </div>
+        <div class="actions">
+          <button class="btn primary" type="button" id="ps-open"><svg width="16" height="16"><use href="#i-folder"/></svg>Open PDF</button>
+          <button class="btn" type="button" id="ps-send" disabled><svg width="15" height="15"><use href="#i-send"/></svg>Send to →</button>
+          <button class="btn danger" type="button" id="ps-clear"><svg width="15" height="15"><use href="#i-x"/></svg>Clear / Reset</button>
+        </div>
+      </header>
+
+      <div class="stats">
+        <div class="stat glass" style="--c: var(--info)"><i class="dot"></i><div><b id="ps-stat-pages">0</b><span>Pages</span></div></div>
+        <div class="stat glass" style="--c: var(--accent)"><i class="dot"></i><div><b id="ps-stat-size">0 B</b><span>File size</span></div></div>
+        <div class="stat glass" style="--c: var(--c-pdfstamp)"><i class="dot"></i><div><b id="ps-stat-num">Bottom Center</b><span>Page numbers</span></div></div>
+        <div class="stat glass" style="--c: var(--success)"><i class="dot"></i><div><b id="ps-stat-wm">Active</b><span>Watermark</span></div></div>
+      </div>
+
+      <div class="tool-body left">
+        <div class="panel glass" style="overflow:auto">
+          <span class="label">1. Page Numbers Position</span>
+          <div class="chips" id="ps-num-pos" style="margin-bottom:10px"></div>
+
+          <span class="label">Number Style &amp; Start At</span>
+          <div class="chips" id="ps-num-style" style="margin-bottom:8px"></div>
+          <div class="row" style="margin-bottom:12px">
+            <span style="color:var(--text-2); font-size:12.5px" class="grow">Start page number</span>
+            <input class="field num" id="ps-num-start" type="number" min="1" value="1" aria-label="Starting page number">
+          </div>
+
+          <hr class="sep" style="margin:10px 0">
+          <span class="label">2. Diagonal Watermark Text (optional)</span>
+          <input class="field" id="ps-wm-text" type="text" placeholder="e.g. CONFIDENTIAL or DRAFT" style="margin-bottom:8px">
+          <div class="row" id="ps-wm-color" style="margin-bottom:10px"></div>
+
+          <div class="row" style="justify-content:space-between"><span class="label" style="margin:0">Opacity</span><b id="ps-wm-opacity-val" style="font:700 12px var(--mono); color:var(--cyan)">22%</b></div>
+          <input class="range-slider" id="ps-wm-opacity" type="range" min="10" max="85" step="1" value="22" style="margin-bottom:8px">
+
+          <div class="row" style="justify-content:space-between"><span class="label" style="margin:0">Font Size</span><b id="ps-wm-size-val" style="font:700 12px var(--mono); color:var(--cyan)">48 pt</b></div>
+          <input class="range-slider" id="ps-wm-size" type="range" min="18" max="90" step="2" value="48" style="margin-bottom:10px">
+
+          <div class="progress" style="margin-top:auto"><i id="ps-bar"></i></div>
+          <div class="status" id="ps-status">Ready.</div>
+          <button class="btn primary block" type="button" id="ps-save" disabled style="margin-top:10px">
+            <svg width="16" height="16"><use href="#i-save"/></svg>Apply &amp; Save PDF
+          </button>
+        </div>
+
+        <div class="panel glass flush">
+          <div class="bar">
+            <button class="btn small" type="button" id="ps-prev" disabled>← Prev</button>
+            <span class="info" id="ps-page-ind" style="margin:0 8px">No PDF</span>
+            <button class="btn small" type="button" id="ps-next" disabled>Next →</button>
+            <span class="grow"></span>
+            <span class="hint" style="margin:0">Live vector stamp preview</span>
+          </div>
+          <div class="drop sp-drop" id="ps-drop" style="border:0; border-radius:0">
+            <div class="empty" id="ps-empty">
+              <svg class="big" width="48" height="48"><use href="#i-stamp-pdf"/></svg>
+              <h3>Drop a PDF to number &amp; watermark</h3>
+              <p>Adds crisp Page 1 of N numbers and diagonal CONFIDENTIAL/DRAFT stamps without flattening text.</p>
+              <button class="btn primary" type="button" id="ps-open2" style="margin-top:12px"><svg width="16" height="16"><use href="#i-folder"/></svg>Browse PDF</button>
+            </div>
+            <div class="sp-stage-wrap" id="ps-preview-wrap" hidden>
+              <div class="sp-stage"><canvas id="ps-canvas"></canvas></div>
+            </div>
           </div>
         </div>
       </div>
@@ -947,8 +1119,12 @@
           <p class="hint" style="margin:0">Turn off for minimal motion or maximum battery saving on older devices.</p>
 
           <hr class="sep">
-          <span class="label">Storage &amp; Privacy</span>
-          <p class="hint" style="margin:0">All preferences (theme and custom tool order) are saved locally inside your browser only.</p>
+          <span class="label">Storage, Stats &amp; App Install</span>
+          <p class="hint" style="margin:0 0 10px">All preferences &amp; processing stats are stored locally in your browser only.</p>
+          <div class="row wrap">
+            <button class="btn small" type="button" id="st-reset-stats">Clear Local Stats</button>
+            <button class="btn primary small" type="button" id="st-install-btn" hidden><svg width="14" height="14"><use href="#i-download"/></svg>Install MAKFAST App</button>
+          </div>
         </div>
 
         <div class="panel glass flush">
@@ -971,16 +1147,25 @@
   <nav class="tabbar glass" aria-label="Tools">
     <a href="#/home" data-page="home" style="--tool: var(--c-home)"><span class="ico"><svg width="20" height="20"><use href="#i-home"/></svg></span>Home</a>
     <a href="#/compressor" data-page="compressor" style="--tool: var(--c-compressor)"><span class="ico"><svg width="20" height="20"><use href="#i-image"/></svg></span>ImgComp</a>
+    <a href="#/image-resizer" data-page="image-resizer" style="--tool: var(--c-resizer)"><span class="ico"><svg width="20" height="20"><use href="#i-resize"/></svg></span>Resize</a>
     <a href="#/pdf" data-page="pdf" style="--tool: var(--c-pdf)"><span class="ico"><svg width="20" height="20"><use href="#i-pdf"/></svg></span>PDF Edit</a>
     <a href="#/pdf-to-image" data-page="pdf-to-image" style="--tool: var(--c-pdf2img)"><span class="ico"><svg width="20" height="20"><use href="#i-pdf2img"/></svg></span>PDF→Img</a>
     <a href="#/extract-images" data-page="extract-images" style="--tool: var(--c-extract)"><span class="ico"><svg width="20" height="20"><use href="#i-extract"/></svg></span>Extract</a>
     <a href="#/img-to-pdf" data-page="img-to-pdf" style="--tool: var(--c-img2pdf)"><span class="ico"><svg width="20" height="20"><use href="#i-img2pdf"/></svg></span>Img→PDF</a>
     <a href="#/compress-pdf" data-page="compress-pdf" style="--tool: var(--c-pdfcompress)"><span class="ico"><svg width="20" height="20"><use href="#i-compress-pdf"/></svg></span>ShrinkPDF</a>
     <a href="#/sign-pdf" data-page="sign-pdf" style="--tool: var(--c-signpdf)"><span class="ico"><svg width="20" height="20"><use href="#i-sign"/></svg></span>SignPDF</a>
+    <a href="#/pdf-watermark" data-page="pdf-watermark" style="--tool: var(--c-pdfstamp)"><span class="ico"><svg width="20" height="20"><use href="#i-stamp-pdf"/></svg></span>PDFStamp</a>
     <a href="#/image-converter" data-page="image-converter" style="--tool: var(--c-imgconvert)"><span class="ico"><svg width="20" height="20"><use href="#i-convert"/></svg></span>Convert</a>
     <a href="#/watermark" data-page="watermark" style="--tool: var(--c-studio)"><span class="ico"><svg width="20" height="20"><use href="#i-studio"/></svg></span>Studio</a>
     <a href="#/crop" data-page="crop" style="--tool: var(--c-cropper)"><span class="ico"><svg width="20" height="20"><use href="#i-crop"/></svg></span>Crop</a>
   </nav>
+</div>
+
+<div class="global-drop-overlay" id="global-drop-overlay" hidden>
+  <div class="global-drop-card">
+    <b>Drop Files to Load</b>
+    <span id="global-drop-label">Drop anywhere to open in a MAKFAST tool</span>
+  </div>
 </div>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
@@ -989,17 +1174,19 @@
 <script src="vendor/pdf-lib.min.js"></script>
 <script src="vendor/pdf.min.js"></script>
 <script src="vendor/cropper.min.js"></script>
-<script src="js/app.js?v=2.8.2"></script>
-<script src="js/motion.js?v=2.8.2"></script>
-<script src="js/compressor.js?v=2.8.2"></script>
-<script src="js/pdftools.js?v=2.8.2"></script>
-<script src="js/pdf2img.js?v=2.8.2"></script>
-<script src="js/extract_images.js?v=2.8.2"></script>
-<script src="js/img2pdf.js?v=2.8.2"></script>
-<script src="js/pdf_compress.js?v=2.8.2"></script>
-<script src="js/sign_pdf.js?v=2.8.2"></script>
-<script src="js/img_convert.js?v=2.8.2"></script>
-<script src="js/img_studio.js?v=2.8.2"></script>
-<script src="js/crop.js?v=2.8.2"></script>
+<script src="js/app.js?v=3.0.0"></script>
+<script src="js/motion.js?v=3.0.0"></script>
+<script src="js/compressor.js?v=3.0.0"></script>
+<script src="js/img_resizer.js?v=3.0.0"></script>
+<script src="js/pdftools.js?v=3.0.0"></script>
+<script src="js/pdf2img.js?v=3.0.0"></script>
+<script src="js/extract_images.js?v=3.0.0"></script>
+<script src="js/img2pdf.js?v=3.0.0"></script>
+<script src="js/pdf_compress.js?v=3.0.0"></script>
+<script src="js/sign_pdf.js?v=3.0.0"></script>
+<script src="js/pdf_stamp.js?v=3.0.0"></script>
+<script src="js/img_convert.js?v=3.0.0"></script>
+<script src="js/img_studio.js?v=3.0.0"></script>
+<script src="js/crop.js?v=3.0.0"></script>
 </body>
 </html>

@@ -287,6 +287,7 @@
   const saveOne = () => guarded("Saving PDF…", async () => {
     const blob = await build(pages);
     MF.download(blob, fileName());
+    MF.stats.record(1, 0);
     setStatus(`Saved ${pages.length} pages · ${formatSize(blob.size)}.`);
     toast("PDF saved to your downloads.", "ok");
   });
@@ -316,6 +317,7 @@
   const setStatus = (msg) => { $("#p-status").textContent = msg; };
 
   /* ---------------------------------------------------------------- mount */
+  MF.registerReceiver("pdf", "pdf", (files) => openFiles(files, pages.length > 0));
   MF.tool("pdf", {
     mount() {
       observer = new IntersectionObserver((entries) => {
