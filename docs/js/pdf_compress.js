@@ -187,6 +187,7 @@
       const jpgBytes = await canvasToJpgBytes(canvas, q);
       canvas.width = 0;
       canvas.height = 0;
+      page.cleanup && page.cleanup();
 
       const embedded = await outDoc.embedJpg(jpgBytes);
       const pdfPage = outDoc.addPage([baseVp.width, baseVp.height]);

@@ -53,6 +53,8 @@
   let logoName = "";
   let outputs = []; // [{id, name, blob, url, size}]
   let busy = false;
+  let previewCache = null; // {id, canvas, w, h}
+  let previewRaf = null;
 
   const settings = Object.assign({}, DEFAULT_SETTINGS, MF.store.get("img_studio", {}));
   const saveSettings = () => MF.store.set("img_studio", settings);
@@ -106,6 +108,7 @@
     for (const it of items) if (it.url) URL.revokeObjectURL(it.url);
     items = [];
     activeId = null;
+    previewCache = null;
     revokeOutputs();
     logoImg = null;
     logoName = "";
@@ -229,6 +232,7 @@
     const wrap = $("#wm-preview-wrap");
     const cur = items.find((x) => x.id === activeId);
     if (!cur) {
+      previewCache = null;
       empty.hidden = false;
       wrap.hidden = true;
       return;
@@ -236,20 +240,34 @@
     empty.hidden = true;
     wrap.hidden = false;
 
-    const d = await decodeImage(cur.file);
-    try {
-      const maxDim = 900;
-      const ratio = Math.min(1, maxDim / Math.max(d.width, d.height));
-      const pw = Math.max(1, Math.round(d.width * ratio));
-      const ph = Math.max(1, Math.round(d.height * ratio));
-      const rendered = renderProcessedCanvas(d.img, pw, ph, settings.format);
-      previewCanvas.width = rendered.width;
-      previewCanvas.height = rendered.height;
-      previewCanvas.getContext("2d").drawImage(rendered, 0, 0);
-      rendered.width = 0; rendered.height = 0;
-    } finally {
-      URL.revokeObjectURL(d.url);
+    if (!previewCache || previewCache.id !== cur.id) {
+      const d = await decodeImage(cur.file);
+      try {
+        const maxDim = 820;
+        const ratio = Math.min(1, maxDim / Math.max(d.width, d.height));
+        const pw = Math.max(1, Math.round(d.width * ratio));
+        const ph = Math.max(1, Math.round(d.height * ratio));
+        const cached = el("canvas", { width: pw, height: ph });
+        cached.getContext("2d").drawImage(d.img, 0, 0, pw, ph);
+        previewCache = { id: cur.id, canvas: cached, w: pw, h: ph };
+      } finally {
+        URL.revokeObjectURL(d.url);
+      }
     }
+
+    const rendered = renderProcessedCanvas(previewCache.canvas, previewCache.w, previewCache.h, settings.format);
+    previewCanvas.width = rendered.width;
+    previewCanvas.height = rendered.height;
+    previewCanvas.getContext("2d").drawImage(rendered, 0, 0);
+    rendered.width = 0; rendered.height = 0;
+  }
+
+  function schedulePreview() {
+    if (previewRaf !== null) return;
+    previewRaf = requestAnimationFrame(() => {
+      previewRaf = null;
+      paintLivePreview();
+    });
   }
 
   function canvasToBlob(canvas, mime, quality) {
@@ -455,7 +473,7 @@
           settings[key] = Number(e.target.value);
           saveSettings();
           renderControls();
-          paintLivePreview();
+          schedulePreview();
         });
       };
       bindSlider("#wm-bright", "brightness");

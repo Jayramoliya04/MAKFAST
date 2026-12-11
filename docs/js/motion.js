@@ -1,6 +1,6 @@
-/* MAKFAST Motion & Polish Engine:
-   - Floating neon particles canvas (60fps, pauses when tab hidden, respects reduced-motion)
-   - 3D perspective tilt + cursor-following spotlight on Home tiles
+/* MAKFAST Motion & Polish Engine (60fps GPU-friendly):
+   - Floating neon particles canvas on Home only (30fps cap, pauses when hidden or on tool views)
+   - rAF-throttled 3D perspective tilt + cursor spotlight on Home tiles
    - Material-style ripple on button & chip clicks
    - Celebration neon spark burst on success toasts
    - Quick tool filter & search (Ctrl+K) on Home */
@@ -8,45 +8,55 @@
   "use strict";
   const { $, $$ } = MF;
   const reducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isOnHome = () => {
+    const h = (location.hash || "#/home").replace(/^#\/?/, "");
+    return !h || h === "home";
+  };
 
-  /* ---------------------------------------------------------------- particles */
+  /* ---------------------------------------------------------------- particles (Home only) */
   function initParticles() {
     const canvas = $("#bg-particles");
     if (!canvas || reducedMotion()) return;
     const ctx = canvas.getContext("2d");
     const COLORS = ["#8B5CF6", "#22D3EE", "#F472B6", "#34D399", "#FACC15"];
-    let w = 0, h = 0, dpr = 1;
+    let w = 0, h = 0;
     let rafId = null;
+    let lastTs = 0;
 
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = window.innerWidth;
       h = window.innerHeight;
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
+      canvas.width = w;
+      canvas.height = h;
       canvas.style.width = w + "px";
       canvas.style.height = h + "px";
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
     window.addEventListener("resize", resize);
 
-    const COUNT = Math.min(42, Math.max(20, Math.round((w * h) / 38000)));
+    const COUNT = 18;
     const dots = Array.from({ length: COUNT }, (_, i) => ({
       x: Math.random() * w,
       y: Math.random() * h,
-      vx: (Math.random() - 0.5) * 0.34,
-      vy: -0.15 - Math.random() * 0.32,
-      r: 1.2 + Math.random() * 2.1,
-      a: 0.25 + Math.random() * 0.45,
+      vx: (Math.random() - 0.5) * 0.45,
+      vy: -0.25 - Math.random() * 0.4,
+      r: 1.4 + Math.random() * 1.8,
+      a: 0.28 + Math.random() * 0.4,
       color: COLORS[i % COLORS.length],
     }));
 
-    const tick = () => {
-      if (document.hidden) {
+    const tick = (ts) => {
+      if (document.hidden || !isOnHome()) {
+        ctx.clearRect(0, 0, w, h);
         rafId = null;
         return;
       }
+      if (ts - lastTs < 32) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+      lastTs = ts;
+
       ctx.clearRect(0, 0, w, h);
       const isLight = document.documentElement.dataset.theme === "light" ||
         (!document.documentElement.dataset.theme && window.matchMedia("(prefers-color-scheme: light)").matches);
@@ -58,7 +68,7 @@
         if (p.x < -10) p.x = w + 10;
         if (p.x > w + 10) p.x = -10;
 
-        ctx.globalAlpha = isLight ? p.a * 0.45 : p.a;
+        ctx.globalAlpha = isLight ? p.a * 0.4 : p.a;
         ctx.fillStyle = p.color;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
@@ -68,29 +78,49 @@
       rafId = requestAnimationFrame(tick);
     };
 
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && rafId === null) rafId = requestAnimationFrame(tick);
-    });
-    rafId = requestAnimationFrame(tick);
+    const resumeIfNeeded = () => {
+      if (!document.hidden && isOnHome() && rafId === null) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    document.addEventListener("visibilitychange", resumeIfNeeded);
+    window.addEventListener("hashchange", resumeIfNeeded);
+    resumeIfNeeded();
   }
 
-  /* ---------------------------------------------------------------- 3D tilt + spotlight */
+  /* ---------------------------------------------------------------- rAF 3D tilt + spotlight */
   function initTileTilt() {
     if (reducedMotion()) return;
     const tiles = $$(".tiles .tile");
     for (const tile of tiles) {
+      let pending = false;
+      let lastEvt = null;
+
+      const update = () => {
+        pending = false;
+        if (!lastEvt) return;
+        const r = tile.getBoundingClientRect();
+        const x = lastEvt.clientX - r.left;
+        const y = lastEvt.clientY - r.top;
+        tile.style.setProperty("--mx", `${x.toFixed(1)}px`);
+        tile.style.setProperty("--my", `${y.toFixed(1)}px`);
+        const rx = ((y / r.height) - 0.5) * -6;
+        const ry = ((x / r.width) - 0.5) * 6;
+        tile.style.transform = `perspective(820px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-4px)`;
+      };
+
       tile.addEventListener("pointermove", (e) => {
         if (e.pointerType === "touch") return;
-        const r = tile.getBoundingClientRect();
-        const x = e.clientX - r.left;
-        const y = e.clientY - r.top;
-        tile.style.setProperty("--mx", `${x}px`);
-        tile.style.setProperty("--my", `${y}px`);
-        const rx = ((y / r.height) - 0.5) * -7;
-        const ry = ((x / r.width) - 0.5) * 7;
-        tile.style.transform = `perspective(820px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-5px)`;
+        tile.classList.add("tilting");
+        lastEvt = e;
+        if (!pending) {
+          pending = true;
+          requestAnimationFrame(update);
+        }
       });
       tile.addEventListener("pointerleave", () => {
+        lastEvt = null;
+        tile.classList.remove("tilting");
         tile.style.transform = "";
       });
     }
@@ -124,12 +154,12 @@
       const host = document.createElement("div");
       host.className = "spark-layer";
       const colors = ["#FF2E93", "#22D3EE", "#34D399", "#A78BFA", "#FACC15"];
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < 14; i++) {
         const spark = document.createElement("i");
-        const angle = (Math.PI * 2 * i) / 18 + (Math.random() - 0.5) * 0.25;
-        const dist = 36 + Math.random() * 68;
+        const angle = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.25;
+        const dist = 34 + Math.random() * 60;
         spark.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
-        spark.style.setProperty("--dy", `${Math.sin(angle) * dist - 14}px`);
+        spark.style.setProperty("--dy", `${Math.sin(angle) * dist - 12}px`);
         spark.style.background = colors[i % colors.length];
         host.appendChild(spark);
       }

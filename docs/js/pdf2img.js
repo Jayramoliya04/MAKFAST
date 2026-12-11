@@ -535,9 +535,10 @@
         await page.render({ canvasContext: ctx, viewport: vp }).promise;
 
         const blob = await canvasToBlob(canvas, fmtObj.mime, fmtObj.id === "JPG" ? quality : undefined);
-        // Release canvas memory immediately
+        // Release canvas & pdf.js page memory immediately
         canvas.width = 0;
         canvas.height = 0;
+        page.cleanup && page.cleanup();
 
         const filename = `${stem}_page_${String(pageNum).padStart(digits, "0")}.${fmtObj.ext}`;
         const url = URL.createObjectURL(blob);
