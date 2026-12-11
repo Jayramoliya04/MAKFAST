@@ -7,7 +7,9 @@
 (function () {
   "use strict";
   const { $, $$ } = MF;
-  const reducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotion = () =>
+    document.documentElement.dataset.motion === "off" ||
+    (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const isOnHome = () => {
     const h = (location.hash || "#/home").replace(/^#\/?/, "");
     return !h || h === "home";
@@ -79,12 +81,17 @@
     };
 
     const resumeIfNeeded = () => {
-      if (!document.hidden && isOnHome() && rafId === null) {
+      if (!document.hidden && isOnHome() && !reducedMotion() && rafId === null) {
         rafId = requestAnimationFrame(tick);
+      } else if (reducedMotion() && rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+        ctx.clearRect(0, 0, w, h);
       }
     };
     document.addEventListener("visibilitychange", resumeIfNeeded);
     window.addEventListener("hashchange", resumeIfNeeded);
+    window.addEventListener("mf-motion-change", resumeIfNeeded);
     resumeIfNeeded();
   }
 

@@ -183,34 +183,80 @@
     return a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable) && a.type !== "checkbox";
   };
 
-  /* -------------------------------------------------------------- theme */
-  function currentTheme() {
-    const set = document.documentElement.dataset.theme;
-    if (set) return set;
+  /* -------------------------------------------------------------- theme & motion */
+  function savedThemeChoice() {
+    try {
+      const t = localStorage.getItem("mf-theme");
+      return t === "dark" || t === "light" ? t : "auto";
+    } catch (e) { return "auto"; }
+  }
+  function effectiveTheme() {
+    const choice = savedThemeChoice();
+    if (choice === "dark" || choice === "light") return choice;
     return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
   }
-  function paintThemeButtons() {
-    const dark = currentTheme() === "dark";
-    for (const b of $$(".theme-toggle")) {
-      b.innerHTML = `<svg width="16" height="16"><use href="#i-${dark ? "sun" : "moon"}"/></svg>${dark ? "Light" : "Dark"} mode`;
+  function applyThemeChoice(choice) {
+    if (choice === "dark" || choice === "light") {
+      document.documentElement.dataset.theme = choice;
+      try { localStorage.setItem("mf-theme", choice); } catch (e) {}
+    } else {
+      delete document.documentElement.dataset.theme;
+      try { localStorage.removeItem("mf-theme"); } catch (e) {}
     }
-    $('meta[name="theme-color"]').setAttribute("content", dark ? "#070818" : "#ECEEFA");
+    paintThemeUI();
   }
-  for (const b of $$(".theme-toggle")) {
-    b.addEventListener("click", () => {
-      const next = currentTheme() === "dark" ? "light" : "dark";
-      document.documentElement.dataset.theme = next;
-      try { localStorage.setItem("mf-theme", next); } catch (e) {}
-      paintThemeButtons();
+  function paintThemeUI() {
+    const choice = savedThemeChoice();
+    const dark = effectiveTheme() === "dark";
+    $('meta[name="theme-color"]').setAttribute("content", dark ? "#070818" : "#ECEEFA");
+    for (const c of $$("#st-themes [data-theme-choice]")) {
+      c.classList.toggle("on", c.dataset.themeChoice === choice);
+    }
+    const note = $("#st-theme-note");
+    if (note) {
+      note.textContent = choice === "auto"
+        ? `Following system theme (currently ${dark ? "Dark" : "Light"}).`
+        : `${choice === "dark" ? "Dark" : "Light"} mode active.`;
+    }
+  }
+  for (const c of $$("#st-themes [data-theme-choice]")) {
+    c.addEventListener("click", () => {
+      applyThemeChoice(c.dataset.themeChoice);
+      MF.toast(`Theme set to ${c.textContent}.`, "ok");
     });
   }
-  paintThemeButtons();
+  paintThemeUI();
+
+  function initMotionPref() {
+    const toggle = $("#st-anim-toggle");
+    if (!toggle) return;
+    let enabled = true;
+    try { enabled = localStorage.getItem("mf-motion") !== "false"; } catch (e) {}
+    toggle.checked = enabled;
+    toggle.addEventListener("change", () => {
+      const on = toggle.checked;
+      if (on) delete document.documentElement.dataset.motion;
+      else document.documentElement.dataset.motion = "off";
+      try { localStorage.setItem("mf-motion", on ? "true" : "false"); } catch (e) {}
+      window.dispatchEvent(new Event("mf-motion-change"));
+      MF.toast(on ? "Smooth animations enabled." : "Animations turned off.", "info");
+    });
+  }
 
   /* -------------------------------------------------------------- tool order customizer */
-  const DEFAULT_ORDER = [
-    "compressor", "pdf", "pdf-to-image", "extract-images", "img-to-pdf",
-    "compress-pdf", "sign-pdf", "image-converter", "watermark", "crop",
-  ];
+  const TOOL_META = {
+    compressor: { name: "Image Compressor", desc: "Shrink images to a target KB size", icon: "#i-image", color: "var(--c-compressor)" },
+    pdf: { name: "PDF Tools", desc: "Merge, rotate, reorder, delete and split PDFs", icon: "#i-pdf", color: "var(--c-pdf)" },
+    "pdf-to-image": { name: "PDF to Image", desc: "Convert PDF pages to JPG or PNG", icon: "#i-pdf2img", color: "var(--c-pdf2img)" },
+    "extract-images": { name: "Extract Images", desc: "Pull embedded photos & graphics out of PDFs", icon: "#i-extract", color: "var(--c-extract)" },
+    "img-to-pdf": { name: "Images to PDF", desc: "Combine JPG, PNG & WEBP images into one PDF", icon: "#i-img2pdf", color: "var(--c-img2pdf)" },
+    "compress-pdf": { name: "Compress PDF", desc: "Reduce PDF file size locally", icon: "#i-compress-pdf", color: "var(--c-pdfcompress)" },
+    "sign-pdf": { name: "Sign & Stamp PDF", desc: "Draw, type, or upload signatures & stamps", icon: "#i-sign", color: "var(--c-signpdf)" },
+    "image-converter": { name: "Image Converter", desc: "Convert between JPG, PNG, WEBP, BMP & ICO", icon: "#i-convert", color: "var(--c-imgconvert)" },
+    watermark: { name: "Watermark Studio", desc: "Text/logo watermarks, scan filters & corners", icon: "#i-studio", color: "var(--c-studio)" },
+    crop: { name: "Image Crop", desc: "Crop images one by one with preset ratios", icon: "#i-crop", color: "var(--c-cropper)" },
+  };
+  const DEFAULT_ORDER = Object.keys(TOOL_META);
   let toolOrder = normalizeOrder(MF.store.get("tool-order", DEFAULT_ORDER));
 
   function normalizeOrder(list) {
@@ -225,12 +271,15 @@
     return out;
   }
 
+  function shortcutLabel(idx) {
+    return idx < 8 ? String(idx + 2) : (idx === 8 ? "0" : "");
+  }
+
   function applyToolOrder() {
     const nav = $(".sidebar .nav");
     const tilesHost = $(".tiles");
     const tabbar = $(".tabbar");
 
-    // 1. Reorder sidebar nav items (keeping Home first)
     if (nav) {
       const homeLink = nav.querySelector('a[data-page="home"]');
       const byPage = new Map();
@@ -242,20 +291,22 @@
       toolOrder.forEach((id, idx) => {
         const a = byPage.get(id);
         if (!a) return;
-        const num = a.querySelector(".num");
-        const keyLabel = idx < 8 ? String(idx + 2) : (idx === 8 ? "0" : "");
-        if (num) num.textContent = keyLabel;
-        const btns = a.querySelectorAll(".nav-sort button");
-        if (btns.length === 2) {
-          btns[0].disabled = idx === 0;
-          btns[1].disabled = idx === toolOrder.length - 1;
+        let num = a.querySelector(".num");
+        const keyLabel = shortcutLabel(idx);
+        if (keyLabel) {
+          if (!num) {
+            num = MF.el("span", { class: "num" });
+            a.appendChild(num);
+          }
+          num.textContent = keyLabel;
+        } else if (num) {
+          num.remove();
         }
         frag.appendChild(a);
       });
       nav.replaceChildren(frag);
     }
 
-    // 2. Reorder Home tiles to match
     if (tilesHost) {
       const byHref = new Map();
       for (const tile of tilesHost.querySelectorAll(".tile")) {
@@ -272,7 +323,6 @@
       tilesHost.replaceChildren(frag);
     }
 
-    // 3. Reorder mobile tabbar (keeping Home first)
     if (tabbar) {
       const homeTab = tabbar.querySelector('a[data-page="home"]');
       const byPage = new Map();
@@ -287,6 +337,8 @@
       }
       tabbar.replaceChildren(frag);
     }
+
+    renderSettingsOrderList();
   }
 
   function moveTool(id, delta) {
@@ -298,7 +350,7 @@
     applyToolOrder();
   }
 
-  function reorderToolBefore(dragId, targetId) {
+  function reorderToolDrop(dragId, targetId) {
     if (!dragId || !targetId || dragId === targetId) return;
     const from = toolOrder.indexOf(dragId);
     const to = toolOrder.indexOf(targetId);
@@ -310,89 +362,88 @@
     applyToolOrder();
   }
 
-  function initMenuCustomizer() {
-    const sidebar = $(".sidebar");
-    const nav = $(".sidebar .nav");
-    const btnCustomize = $("#nav-customize");
-    const btnReset = $("#nav-reset");
-    if (!sidebar || !nav || !btnCustomize || !btnReset) return;
+  let dragRowId = null;
+  function renderSettingsOrderList() {
+    const host = $("#st-order-list");
+    if (!host) return;
+    const rows = toolOrder.map((id, idx) => {
+      const meta = TOOL_META[id];
+      const sc = shortcutLabel(idx);
+      const posText = sc ? `#${idx + 2} · Alt+${sc}` : `#${idx + 2}`;
 
-    let dragId = null;
-    let editing = false;
+      const icoSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      icoSvg.setAttribute("width", "18");
+      icoSvg.setAttribute("height", "18");
+      const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+      use.setAttribute("href", meta.icon);
+      icoSvg.appendChild(use);
 
-    for (const a of nav.querySelectorAll('a[data-page]')) {
-      const id = a.dataset.page;
-      if (!id || id === "home") continue;
-      a.dataset.toolItem = "1";
-      a.setAttribute("draggable", "false");
+      const row = MF.el("div", { class: "st-row", draggable: "true", style: { "--tool": meta.color } }, [
+        MF.el("span", { class: "st-grip", "aria-hidden": "true" }, "⋮⋮"),
+        MF.el("div", { class: "st-ico" }, icoSvg),
+        MF.el("div", { class: "st-meta" }, [
+          MF.el("b", {}, meta.name),
+          MF.el("span", {}, meta.desc),
+        ]),
+        MF.el("span", { class: "pill" }, posText),
+        MF.el("div", { class: "st-btns" }, [
+          MF.el("button", {
+            class: "btn small",
+            type: "button",
+            title: `Move ${meta.name} up`,
+            "aria-label": `Move ${id} up`,
+            disabled: idx === 0,
+            onclick: () => moveTool(id, -1),
+          }, "↑"),
+          MF.el("button", {
+            class: "btn small",
+            type: "button",
+            title: `Move ${meta.name} down`,
+            "aria-label": `Move ${id} down`,
+            disabled: idx === toolOrder.length - 1,
+            onclick: () => moveTool(id, 1),
+          }, "↓"),
+        ]),
+      ]);
 
-      const grip = MF.el("span", { class: "nav-grip", "aria-hidden": "true" }, "⋮⋮");
-      a.prepend(grip);
-
-      const upBtn = MF.el("button", {
-        type: "button",
-        title: "Move up",
-        "aria-label": `Move ${id} up`,
-        onclick: (e) => { e.preventDefault(); e.stopPropagation(); moveTool(id, -1); },
-      }, "↑");
-      const downBtn = MF.el("button", {
-        type: "button",
-        title: "Move down",
-        "aria-label": `Move ${id} down`,
-        onclick: (e) => { e.preventDefault(); e.stopPropagation(); moveTool(id, 1); },
-      }, "↓");
-      a.append(MF.el("span", { class: "nav-sort" }, [upBtn, downBtn]));
-
-      a.addEventListener("click", (e) => {
-        if (editing) e.preventDefault();
-      });
-      a.addEventListener("dragstart", (e) => {
-        if (!editing) { e.preventDefault(); return; }
-        dragId = id;
-        a.classList.add("nav-dragging");
+      row.addEventListener("dragstart", (e) => {
+        dragRowId = id;
+        row.classList.add("dragging");
         e.dataTransfer.effectAllowed = "move";
         e.dataTransfer.setData("text/plain", id);
       });
-      a.addEventListener("dragend", () => {
-        dragId = null;
-        for (const elLink of nav.querySelectorAll("a")) elLink.classList.remove("nav-dragging", "nav-drop-over");
+      row.addEventListener("dragend", () => {
+        dragRowId = null;
+        for (const r of host.querySelectorAll(".st-row")) r.classList.remove("dragging", "drop-over");
       });
-      a.addEventListener("dragover", (e) => {
-        if (!editing || !dragId || dragId === id) return;
+      row.addEventListener("dragover", (e) => {
+        if (!dragRowId || dragRowId === id) return;
         e.preventDefault();
-        for (const elLink of nav.querySelectorAll("a")) elLink.classList.remove("nav-drop-over");
-        a.classList.add("nav-drop-over");
+        for (const r of host.querySelectorAll(".st-row")) r.classList.remove("drop-over");
+        row.classList.add("drop-over");
       });
-      a.addEventListener("drop", (e) => {
-        if (!editing || !dragId) return;
+      row.addEventListener("drop", (e) => {
+        if (!dragRowId) return;
         e.preventDefault();
-        a.classList.remove("nav-drop-over");
-        reorderToolBefore(dragId, id);
+        row.classList.remove("drop-over");
+        reorderToolDrop(dragRowId, id);
+      });
+      return row;
+    });
+    host.replaceChildren(...rows);
+  }
+
+  function initSettingsControls() {
+    initMotionPref();
+    const btnReset = $("#st-reset-order");
+    if (btnReset) {
+      btnReset.addEventListener("click", () => {
+        toolOrder = DEFAULT_ORDER.slice();
+        MF.store.set("tool-order", toolOrder);
+        applyToolOrder();
+        MF.toast("Tool order reset to default.", "info");
       });
     }
-
-    const setEditing = (next) => {
-      editing = next;
-      sidebar.classList.toggle("editing", editing);
-      btnCustomize.classList.toggle("on", editing);
-      btnCustomize.textContent = editing ? "Done" : "Customize";
-      btnReset.hidden = !editing;
-      for (const a of nav.querySelectorAll('a[data-tool-item]')) {
-        a.setAttribute("draggable", editing ? "true" : "false");
-      }
-    };
-
-    btnCustomize.addEventListener("click", () => {
-      setEditing(!editing);
-      if (!editing) MF.toast("Custom menu order saved!", "ok");
-    });
-    btnReset.addEventListener("click", () => {
-      toolOrder = DEFAULT_ORDER.slice();
-      MF.store.set("tool-order", toolOrder);
-      applyToolOrder();
-      MF.toast("Menu order reset to default.", "info");
-    });
-
     applyToolOrder();
   }
 
@@ -424,6 +475,7 @@
       "image-converter": "Image Converter · MAKFAST",
       watermark: "Watermark & Filters Studio · MAKFAST",
       crop: "Image Crop · MAKFAST",
+      settings: "Settings · MAKFAST",
     };
     document.title = names[id] || names.home;
   }
@@ -451,7 +503,7 @@
 
   // tools register in their own files; route once everything has loaded
   window.addEventListener("DOMContentLoaded", () => {
-    initMenuCustomizer();
+    initSettingsControls();
     route();
   });
 })();

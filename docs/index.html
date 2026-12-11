@@ -10,10 +10,14 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/cropper.min.css">
-<link rel="stylesheet" href="css/app.css?v=2.7.0">
+<link rel="stylesheet" href="css/app.css?v=2.8.0">
 <script>
-  // apply the saved theme before the page paints (no flash)
-  try { var t = localStorage.getItem("mf-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  // apply saved theme & motion preference before paint
+  try {
+    var t = localStorage.getItem("mf-theme");
+    if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+    if (localStorage.getItem("mf-motion") === "false") document.documentElement.dataset.motion = "off";
+  } catch (e) {}
 </script>
 </head>
 <body>
@@ -44,6 +48,7 @@
     <symbol id="i-save" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></g></symbol>
     <symbol id="i-scissors" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></g></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></symbol>
   </defs>
 </svg>
 
@@ -58,13 +63,7 @@
       <img src="assets/logo.webp" alt="MAKFAST" width="900" height="293">
       <small>ULTIMATE FILE WORKSPACE</small>
     </a>
-    <div class="nav-head">
-      <span class="nav-label">MENU</span>
-      <div class="nav-actions">
-        <button class="nav-edit-btn" id="nav-reset" type="button" title="Reset default order" hidden>Reset</button>
-        <button class="nav-edit-btn" id="nav-customize" type="button" title="Reorder menu tools">Customize</button>
-      </div>
-    </div>
+    <div class="nav-label">MENU</div>
     <nav class="nav" aria-label="Tools">
       <a href="#/home" data-page="home" style="--tool: var(--c-home)"><span class="ico"><svg width="18" height="18"><use href="#i-home"/></svg></span>Home<span class="num">1</span></a>
       <a href="#/compressor" data-page="compressor" style="--tool: var(--c-compressor)"><span class="ico"><svg width="18" height="18"><use href="#i-image"/></svg></span>Image Compressor<span class="num">2</span></a>
@@ -80,14 +79,14 @@
     </nav>
     <div class="side-foot">
       <div class="privacy"><b>●</b> Your files never leave this device. Everything runs in your browser.</div>
-      <button class="btn block theme-toggle" type="button"></button>
-      <div class="ver">v2.7 · 10 TOOLS</div>
+      <a class="btn block settings-link" href="#/settings" data-page="settings"><svg width="16" height="16"><use href="#i-settings"/></svg>Settings</a>
+      <div class="ver">v2.8 · 10 TOOLS</div>
     </div>
   </aside>
 
   <div class="mobile-top glass">
     <img src="assets/logo.webp" alt="MAKFAST" width="900" height="293">
-    <button class="btn small theme-toggle" type="button"></button>
+    <a class="btn small settings-link" href="#/settings" data-page="settings" aria-label="Settings"><svg width="15" height="15"><use href="#i-settings"/></svg>Settings</a>
   </div>
 
   <main class="main" id="main">
@@ -904,6 +903,55 @@
         </div>
       </div>
     </section>
+
+    <!-- SETTINGS ------------------------------------------------------ -->
+    <section class="page" data-page="settings">
+      <header class="page-head">
+        <div>
+          <div class="tag">// PREFERENCES</div>
+          <h1 class="grad-text">Settings</h1>
+          <p>Change theme appearance, animations, and customize the order of tools in your Menu &amp; Home screen.</p>
+        </div>
+      </header>
+
+      <div class="tool-body left">
+        <div class="panel glass">
+          <span class="label">1. Theme &amp; Appearance</span>
+          <div class="chips" id="st-themes" style="margin-bottom:14px">
+            <button class="chip" type="button" data-theme-choice="dark">Dark Mode</button>
+            <button class="chip" type="button" data-theme-choice="light">Light Mode</button>
+            <button class="chip" type="button" data-theme-choice="auto">System Auto</button>
+          </div>
+          <p class="hint" id="st-theme-note" style="margin:0 0 16px"></p>
+
+          <hr class="sep">
+          <span class="label">2. Visual Effects</span>
+          <label class="check" style="margin-bottom:10px">
+            <input type="checkbox" id="st-anim-toggle" checked>
+            Enable smooth animations &amp; Home particles
+          </label>
+          <p class="hint" style="margin:0">Turn off for minimal motion or maximum battery saving on older devices.</p>
+
+          <hr class="sep">
+          <span class="label">Storage &amp; Privacy</span>
+          <p class="hint" style="margin:0">All preferences (theme and custom tool order) are saved locally inside your browser only.</p>
+        </div>
+
+        <div class="panel glass flush">
+          <div class="bar">
+            <div>
+              <span class="label" style="margin:0">3. Customize Menu &amp; Home Tool Order</span>
+              <span class="hint" style="margin:2px 0 0">Move favorite tools up and less-used tools down (Home stays pinned first).</span>
+            </div>
+            <span class="grow"></span>
+            <button class="btn small" type="button" id="st-reset-order">Reset to Default</button>
+          </div>
+          <div class="st-order-wrap">
+            <div class="st-order-list" id="st-order-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <nav class="tabbar glass" aria-label="Tools">
@@ -927,17 +975,17 @@
 <script src="vendor/pdf-lib.min.js"></script>
 <script src="vendor/pdf.min.js"></script>
 <script src="vendor/cropper.min.js"></script>
-<script src="js/app.js?v=2.7.0"></script>
-<script src="js/motion.js?v=2.7.0"></script>
-<script src="js/compressor.js?v=2.7.0"></script>
-<script src="js/pdftools.js?v=2.7.0"></script>
-<script src="js/pdf2img.js?v=2.7.0"></script>
-<script src="js/extract_images.js?v=2.7.0"></script>
-<script src="js/img2pdf.js?v=2.7.0"></script>
-<script src="js/pdf_compress.js?v=2.7.0"></script>
-<script src="js/sign_pdf.js?v=2.7.0"></script>
-<script src="js/img_convert.js?v=2.7.0"></script>
-<script src="js/img_studio.js?v=2.7.0"></script>
-<script src="js/crop.js?v=2.7.0"></script>
+<script src="js/app.js?v=2.8.0"></script>
+<script src="js/motion.js?v=2.8.0"></script>
+<script src="js/compressor.js?v=2.8.0"></script>
+<script src="js/pdftools.js?v=2.8.0"></script>
+<script src="js/pdf2img.js?v=2.8.0"></script>
+<script src="js/extract_images.js?v=2.8.0"></script>
+<script src="js/img2pdf.js?v=2.8.0"></script>
+<script src="js/pdf_compress.js?v=2.8.0"></script>
+<script src="js/sign_pdf.js?v=2.8.0"></script>
+<script src="js/img_convert.js?v=2.8.0"></script>
+<script src="js/img_studio.js?v=2.8.0"></script>
+<script src="js/crop.js?v=2.8.0"></script>
 </body>
 </html>
