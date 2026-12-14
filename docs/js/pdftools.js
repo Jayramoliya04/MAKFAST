@@ -21,6 +21,7 @@
 
   /* ---------------------------------------------------------------- open */
   async function openFiles(files, append) {
+    if (!files || !files.length) return;
     const pdfs = files.filter(MF.isPdf);
     if (!pdfs.length) { toast("Please choose PDF files.", "err"); return; }
     if (!append) reset();
@@ -305,13 +306,13 @@
     }
     if (splitTo === "zip") {
       const zip = new JSZip();
-      for (const b of blobs) zip.file(b.name, b.blob);
-      MF.download(await zip.generateAsync({ type: "blob" }), `${base}_split.zip`);
+      for (const b of blobs) zip.file(b.name, new Uint8Array(await b.blob.arrayBuffer()));
+      MF.download(await zip.generateAsync({ type: "blob", compression: "STORE" }), `${base}_split.zip`);
     } else {
       for (const b of blobs) { MF.download(b.blob, b.name); await new Promise((r) => setTimeout(r, 350)); }
     }
-    setStatus(`Split into ${parts.length} file${parts.length > 1 ? "s" : ""}.`);
-    toast(`Split into ${parts.length} files.`, "ok");
+    setStatus(`Split into ${parts.length} file${parts.length === 1 ? "" : "s"}.`);
+    toast(`Split into ${parts.length} file${parts.length === 1 ? "" : "s"}.`, "ok");
   });
 
   const setStatus = (msg) => { $("#p-status").textContent = msg; };

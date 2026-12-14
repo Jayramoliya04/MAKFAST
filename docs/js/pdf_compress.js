@@ -48,8 +48,8 @@
   }
 
   async function addFiles(fileList) {
-    if (busy) return;
-    const pdfs = Array.from(fileList || []).filter(MF.isPdf);
+    if (busy || !fileList || !fileList.length) return;
+    const pdfs = Array.from(fileList).filter(MF.isPdf);
     if (!pdfs.length) {
       toast("Please choose one or more PDF files.", "err");
       return;
@@ -252,7 +252,7 @@
       const outTotal = items.reduce((a, x) => a + (x.outSize || x.size), 0);
       const saved = Math.max(0, origTotal - outTotal);
       MF.stats.record(compressedCount, saved);
-      setStatus(`Finished ${compressedCount} PDF(s) · Saved ${formatSize(saved)} total.`);
+      setStatus(`Finished ${compressedCount} PDF${compressedCount === 1 ? "" : "s"} · Saved ${formatSize(saved)} total.`);
       toast(`Compression complete! Saved ${formatSize(saved)}.`, "ok");
     } catch (err) {
       console.error(err);
@@ -267,16 +267,26 @@
   async function downloadAllZip() {
     const ready = items.filter((x) => x.outBlob);
     if (!ready.length) return;
+    const btn = $("#cp-zip");
+    if (btn) btn.disabled = true;
     setStatus("Building ZIP archive…");
     try {
       const zip = new JSZip();
-      for (const it of ready) zip.file(it.outName, it.outBlob);
-      const blob = await zip.generateAsync({ type: "blob" });
+      const used = new Set();
+      for (const it of ready) {
+        let name = it.outName, n = 1;
+        while (used.has(name.toLowerCase())) name = `${MF.stem(it.outName)}_${n++}.pdf`;
+        used.add(name.toLowerCase());
+        zip.file(name, new Uint8Array(await it.outBlob.arrayBuffer()));
+      }
+      const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
       MF.download(blob, "makfast_compressed_pdfs.zip");
-      toast(`Downloaded ZIP (${ready.length} PDFs).`, "ok");
+      toast(`Downloaded ZIP (${ready.length} PDF${ready.length === 1 ? "" : "s"}).`, "ok");
       setStatus(`ZIP ready (${formatSize(blob.size)}).`);
     } catch (err) {
       toast("ZIP failed: " + (err.message || err), "err");
+    } finally {
+      renderControls();
     }
   }
 

@@ -55,8 +55,8 @@
 
   /* ---------------------------------------------------------------- add PDFs */
   async function addFiles(fileList, replace) {
-    if (busy) return;
-    const pdfs = Array.from(fileList || []).filter(MF.isPdf);
+    if (busy || !fileList || !fileList.length) return;
+    const pdfs = Array.from(fileList).filter(MF.isPdf);
     if (!pdfs.length) {
       toast("Please choose one or more PDF files.", "err");
       return;
@@ -599,20 +599,28 @@
       toast("Select at least one image to download.", "info");
       return;
     }
+    const btn = $("#ex-zip");
+    if (btn) btn.disabled = true;
     setStatus("Creating ZIP archive…");
     try {
       const zip = new JSZip();
+      const used = new Set();
       for (const item of chosen) {
-        zip.file(item.filename, item.blob);
+        let name = item.filename, n = 1;
+        while (used.has(name.toLowerCase())) name = `${MF.stem(item.filename)}_${n++}.${item.filename.split(".").pop()}`;
+        used.add(name.toLowerCase());
+        zip.file(name, new Uint8Array(await item.blob.arrayBuffer()));
       }
-      const blob = await zip.generateAsync({ type: "blob" });
+      const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
       const base = sources.length === 1 ? safeStem(sources[0].name) : "makfast_extracted";
       const zipName = `${base}_extracted_images.zip`;
       MF.download(blob, zipName);
       setStatus(`ZIP downloaded: ${zipName} (${formatSize(blob.size)}).`);
-      toast(`Downloaded ${zipName} (${chosen.length} images).`, "ok");
+      toast(`Downloaded ${zipName} (${chosen.length} image${chosen.length === 1 ? "" : "s"}).`, "ok");
     } catch (err) {
       toast("ZIP failed: " + (err.message || err), "err");
+    } finally {
+      paintControls();
     }
   }
 

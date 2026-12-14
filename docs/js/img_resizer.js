@@ -60,8 +60,8 @@
   }
 
   async function addImages(fileList) {
-    if (busy) return;
-    const files = Array.from(fileList || []).filter(MF.isImage);
+    if (busy || !fileList || !fileList.length) return;
+    const files = Array.from(fileList).filter(MF.isImage);
     if (!files.length) { toast("Please choose valid image files.", "err"); return; }
 
     let added = 0;

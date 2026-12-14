@@ -107,8 +107,8 @@
   }
 
   async function addImages(fileList) {
-    if (busy) return;
-    const files = Array.from(fileList || []).filter(MF.isImage);
+    if (busy || !fileList || !fileList.length) return;
+    const files = Array.from(fileList).filter(MF.isImage);
     if (!files.length) {
       toast("Please choose valid image files.", "err");
       return;
@@ -370,11 +370,26 @@
 
   async function downloadZip() {
     if (!outputs.length) return;
-    const zip = new JSZip();
-    for (const o of outputs) zip.file(o.name, o.blob);
-    const blob = await zip.generateAsync({ type: "blob" });
-    MF.download(blob, "makfast_studio_images.zip");
-    toast(`Downloaded ZIP (${outputs.length} images).`, "ok");
+    const btn = $("#wm-zip");
+    if (btn) btn.disabled = true;
+    try {
+      const zip = new JSZip();
+      const used = new Set();
+      for (const o of outputs) {
+        let name = o.name, n = 1;
+        while (used.has(name.toLowerCase())) name = `${MF.stem(o.name)} (${n++}).${o.name.split(".").pop()}`;
+        used.add(name.toLowerCase());
+        zip.file(name, new Uint8Array(await o.blob.arrayBuffer()));
+      }
+      const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
+      MF.download(blob, "makfast_studio_images.zip");
+      toast(`Downloaded ZIP (${outputs.length} image${outputs.length === 1 ? "" : "s"}).`, "ok");
+    } catch (err) {
+      console.error(err);
+      toast("ZIP failed: " + (err.message || err), "err");
+    } finally {
+      renderControls();
+    }
   }
 
   /* ---------------------------------------------------------------- UI */

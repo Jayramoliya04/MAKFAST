@@ -143,8 +143,8 @@
 
   /* ---------------------------------------------------------------- PDF load */
   async function openPdfFiles(fileList) {
-    if (busy) return;
-    const file = (fileList || [])[0];
+    if (busy || !fileList || !fileList.length) return;
+    const file = fileList[0];
     if (!file || !MF.isPdf(file)) {
       toast("Please choose a valid PDF file.", "err");
       return;
@@ -486,7 +486,7 @@
   }
 
   function paintStats() {
-    $("#sp-stat-pages").textContent = pdfDoc ? `${pageCount}` : "Ready";
+    $("#sp-stat-pages").textContent = pdfDoc ? `${pageCount}` : "0";
     $("#sp-stat-cur").textContent = pdfDoc ? `${currentPage}/${pageCount}` : "—";
     $("#sp-stat-placed").textContent = `${placements.length}`;
     $("#sp-stat-out").textContent = lastSignedBlob ? formatSize(lastSignedBlob.size) : "—";

@@ -17,6 +17,7 @@
 
   /* ---------------------------------------------------------------- files */
   function addFiles(files) {
+    if (!files || !files.length) return;
     const imgs = files.filter(MF.isImage).sort((a, b) => (a.relPath || a.webkitRelativePath || a.name)
       .localeCompare(b.relPath || b.webkitRelativePath || b.name, undefined, { numeric: true }));
     if (!imgs.length) { toast("No images found.", "err"); return; }
@@ -102,7 +103,7 @@
         (im.result ? " · ✓ saved" : ""));
     });
   }
-  const info = (msg) => { $("#k-info").textContent = msg; };
+  const info = (msg) => { const n = $("#k-info"); n.textContent = msg; n.title = msg; };
 
   /* ---------------------------------------------------------------- save */
   async function saveCurrent() {
@@ -153,18 +154,26 @@
   async function downloadZip() {
     const done = images.filter((i) => i.result);
     if (!done.length) return;
-    if (done.length === 1) { MF.download(done[0].result, done[0].outName); return; }
-    const zip = new JSZip();
-    const used = new Set();
-    for (const im of done) {
-      let name = im.outName, n = 1;
-      while (used.has(name.toLowerCase())) name = `${MF.stem(im.outName)} (${n++}).${im.outName.split(".").pop()}`;
-      used.add(name.toLowerCase());
-      zip.file(name, im.result);
+    const btn = $("#k-zip");
+    if (btn) btn.disabled = true;
+    try {
+      const zip = new JSZip();
+      const used = new Set();
+      for (const im of done) {
+        let name = im.outName, n = 1;
+        while (used.has(name.toLowerCase())) name = `${MF.stem(im.outName)} (${n++}).${im.outName.split(".").pop()}`;
+        used.add(name.toLowerCase());
+        zip.file(name, new Uint8Array(await im.result.arrayBuffer()));
+      }
+      const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
+      MF.download(blob, "cropped-images.zip");
+      toast(`Downloaded ZIP (${done.length} crop${done.length === 1 ? "" : "s"} · ${formatSize(blob.size)}).`, "ok");
+    } catch (err) {
+      console.error(err);
+      toast("ZIP failed: " + (err.message || err), "err");
+    } finally {
+      renderList();
     }
-    const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
-    MF.download(blob, "cropped-images.zip");
-    toast(`Downloaded ${done.length} crops (${formatSize(blob.size)}).`, "ok");
   }
 
   /* ---------------------------------------------------------------- zoom */

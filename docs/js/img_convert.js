@@ -141,8 +141,8 @@
 
   /* ---------------------------------------------------------------- files */
   async function addFiles(fileList) {
-    if (busy) return;
-    const files = Array.from(fileList || []).filter(isConvertibleImage);
+    if (busy || !fileList || !fileList.length) return;
+    const files = Array.from(fileList).filter(isConvertibleImage);
     if (!files.length) {
       toast("Please choose valid image files (JPG, PNG, WEBP, GIF, BMP, AVIF, SVG, ICO).", "err");
       return;
@@ -329,11 +329,11 @@
         const count = (usedNames.get(name) || 0) + 1;
         usedNames.set(name, count);
         if (count > 1) name = `${MF.stem(it.outName)}_${count}.${it.outName.split(".").pop()}`;
-        zip.file(name, it.outBlob);
+        zip.file(name, new Uint8Array(await it.outBlob.arrayBuffer()));
       }
-      const blob = await zip.generateAsync({ type: "blob" });
+      const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
       MF.download(blob, `makfast_converted_${settings.format}.zip`);
-      toast(`Downloaded ZIP (${ready.length} images).`, "ok");
+      toast(`Downloaded ZIP (${ready.length} image${ready.length === 1 ? "" : "s"}).`, "ok");
       setStatus(`ZIP downloaded (${formatSize(blob.size)}).`);
     } catch (err) {
       toast("ZIP failed: " + (err.message || err), "err");

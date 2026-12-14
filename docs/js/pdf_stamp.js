@@ -60,8 +60,8 @@
   }
 
   async function openPdfFiles(fileList) {
-    if (busy) return;
-    const file = Array.from(fileList || []).find(MF.isPdf);
+    if (busy || !fileList || !fileList.length) return;
+    const file = Array.from(fileList).find(MF.isPdf);
     if (!file) { toast("Please choose a valid PDF file.", "err"); return; }
 
     let bytes;
@@ -249,7 +249,7 @@
       lastOutBlob = new Blob([outBytes], { type: "application/pdf" });
       MF.download(lastOutBlob, lastOutName);
       MF.stats.record(1, 0);
-      setStatus(`Saved ${lastOutName} (${pages.length} pages · ${formatSize(lastOutBlob.size)}).`);
+      setStatus(`Saved ${lastOutName} (${pages.length} page${pages.length === 1 ? "" : "s"} · ${formatSize(lastOutBlob.size)}).`);
       toast(`Downloaded ${lastOutName}!`, "ok");
     } catch (err) {
       console.error(err);

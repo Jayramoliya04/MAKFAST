@@ -236,7 +236,7 @@
   }
 
   function paintStats() {
-    $("#p2i-stat-pages").textContent = pdfDoc ? `${pageCount}` : "Ready";
+    $("#p2i-stat-pages").textContent = pdfDoc ? `${pageCount}` : "0";
     $("#p2i-stat-sel").textContent = `${selected.size}`;
     $("#p2i-stat-preset").textContent = `${settings.format} · ${settings.dpi}`;
     $("#p2i-stat-out").textContent = `${converted.length}`;
@@ -635,19 +635,23 @@
 
   async function downloadAllZip() {
     if (!converted.length) return;
+    const btn = $("#p2i-zip");
+    if (btn) btn.disabled = true;
     setStatus("Creating ZIP archive…");
     try {
       const zip = new JSZip();
       for (const item of converted) {
-        zip.file(item.filename, item.blob);
+        zip.file(item.filename, new Uint8Array(await item.blob.arrayBuffer()));
       }
-      const blob = await zip.generateAsync({ type: "blob" });
+      const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
       const zipName = `${safeStem(pdfName)}_images.zip`;
       MF.download(blob, zipName);
       setStatus(`ZIP ready: ${zipName} (${formatSize(blob.size)})`);
-      toast(`Downloaded ${zipName} (${converted.length} images).`, "ok");
+      toast(`Downloaded ${zipName} (${converted.length} image${converted.length === 1 ? "" : "s"}).`, "ok");
     } catch (err) {
       toast("Failed to build ZIP: " + (err.message || err), "err");
+    } finally {
+      if (btn) btn.disabled = !converted.length;
     }
   }
 

@@ -31,8 +31,8 @@
   const saveSettings = () => MF.store.set("img2pdf", settings);
 
   async function addImages(fileList) {
-    if (busy) return;
-    const imgs = Array.from(fileList || []).filter(MF.isImage);
+    if (busy || !fileList || !fileList.length) return;
+    const imgs = Array.from(fileList).filter(MF.isImage);
     if (!imgs.length) {
       toast("Please choose valid image files (JPG, PNG, WEBP, BMP, GIF, AVIF).", "err");
       return;
