@@ -84,6 +84,7 @@
 
   /* ---------------------------------------------------------------- queue UI */
   function addFiles(files) {
+    if (!files || !files.length) return;
     const imgs = files.filter(MF.isImage);
     const skipped = files.length - imgs.length;
     if (!imgs.length) { toast("No images found. Use JPG, PNG, WEBP, GIF, BMP or AVIF files.", "err"); return; }
@@ -260,21 +261,36 @@
   }
 
   async function downloadZip() {
-    const done = items.filter((i) => i.status === "done");
-    if (!done.length) return;
-    if (done.length === 1) { MF.download(done[0].out, done[0].outName); return; }
-    status("Packing ZIP…");
-    const zip = new JSZip();
-    const used = new Set();
-    for (const it of done) {
-      let name = it.outName, n = 1;
-      while (used.has(name.toLowerCase())) name = `${MF.stem(it.outName)} (${n++}).${it.outName.split(".").pop()}`;
-      used.add(name.toLowerCase());
-      zip.file(name, it.out);
+    const done = items.filter((i) => i.status === "done" && i.out);
+    if (!done.length) {
+      toast("No compressed images ready yet.", "info");
+      return;
     }
-    const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
-    MF.download(blob, "compressed-images.zip");
-    status(`Downloaded ${done.length} images as a ZIP (${formatSize(blob.size)}).`);
+    const zipBtn = $("#c-zip");
+    if (zipBtn) zipBtn.disabled = true;
+    status("Packing ZIP…");
+    try {
+      const zip = new JSZip();
+      const used = new Set();
+      for (const it of done) {
+        let name = it.outName || (MF.stem(it.file.name) + ".jpg");
+        let n = 1;
+        while (used.has(name.toLowerCase())) name = `${MF.stem(it.outName)} (${n++}).${name.split(".").pop()}`;
+        used.add(name.toLowerCase());
+        const buf = new Uint8Array(await it.out.arrayBuffer());
+        zip.file(name, buf);
+      }
+      const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
+      MF.download(blob, "compressed-images.zip");
+      status(`Downloaded ${done.length} image${done.length === 1 ? "" : "s"} as a ZIP (${formatSize(blob.size)}).`);
+      toast(`Downloaded compressed-images.zip (${done.length} image${done.length === 1 ? "" : "s"})!`, "ok");
+    } catch (err) {
+      console.error(err);
+      status("ZIP creation failed.");
+      toast("ZIP failed: " + (err.message || err), "err");
+    } finally {
+      refresh();
+    }
   }
 
   function clearAll() {

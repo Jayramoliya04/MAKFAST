@@ -234,18 +234,29 @@
   async function downloadZip() {
     const ready = items.filter((x) => x.outBlob);
     if (!ready.length) return;
-    if (ready.length === 1) { MF.download(ready[0].outBlob, ready[0].outName); return; }
-    const zip = new JSZip();
-    const used = new Set();
-    for (const it of ready) {
-      let name = it.outName, n = 1;
-      while (used.has(name.toLowerCase())) name = `${MF.stem(it.outName)}_${n++}.${it.outName.split(".").pop()}`;
-      used.add(name.toLowerCase());
-      zip.file(name, it.outBlob);
+    const btn = $("#ir-zip");
+    if (btn) btn.disabled = true;
+    setStatus("Packing ZIP…");
+    try {
+      const zip = new JSZip();
+      const used = new Set();
+      for (const it of ready) {
+        let name = it.outName, n = 1;
+        while (used.has(name.toLowerCase())) name = `${MF.stem(it.outName)}_${n++}.${it.outName.split(".").pop()}`;
+        used.add(name.toLowerCase());
+        zip.file(name, new Uint8Array(await it.outBlob.arrayBuffer()));
+      }
+      const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
+      MF.download(blob, "makfast_resized_images.zip");
+      setStatus(`Downloaded ZIP (${ready.length} image${ready.length === 1 ? "" : "s"} · ${formatSize(blob.size)}).`);
+      toast(`Downloaded ZIP (${ready.length} image${ready.length === 1 ? "" : "s"}).`, "ok");
+    } catch (err) {
+      console.error(err);
+      setStatus("ZIP creation failed.");
+      toast("ZIP failed: " + (err.message || err), "err");
+    } finally {
+      renderControls();
     }
-    const blob = await zip.generateAsync({ type: "blob" });
-    MF.download(blob, "makfast_resized_images.zip");
-    toast(`Downloaded ZIP (${ready.length} images).`, "ok");
   }
 
   function renderAll() {
