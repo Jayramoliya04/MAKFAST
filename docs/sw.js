@@ -1,10 +1,10 @@
 /* Offline support: cache the whole app on first visit, then serve it from the
    cache. Bump VERSION whenever any file changes so visitors get the update. */
-const VERSION = "makfast-v3.0.3";
+const VERSION = "makfast-v3.1.2";
 const FILES = [
   "./", "index.html", "manifest.webmanifest",
-  "css/app.css?v=3.0.3",
-  "js/app.js?v=3.0.3", "js/motion.js?v=3.0.3", "js/compressor.js?v=3.0.3", "js/img_resizer.js?v=3.0.3", "js/pdftools.js?v=3.0.3", "js/pdf2img.js?v=3.0.3", "js/extract_images.js?v=3.0.3", "js/img2pdf.js?v=3.0.3", "js/pdf_compress.js?v=3.0.3", "js/sign_pdf.js?v=3.0.3", "js/pdf_stamp.js?v=3.0.3", "js/img_convert.js?v=3.0.3", "js/img_studio.js?v=3.0.3", "js/crop.js?v=3.0.3",
+  "css/app.css?v=3.1.2",
+  "js/app.js?v=3.1.2", "js/motion.js?v=3.1.2", "js/compressor.js?v=3.1.2", "js/img_resizer.js?v=3.1.2", "js/pdftools.js?v=3.1.2", "js/pdf2img.js?v=3.1.2", "js/extract_images.js?v=3.1.2", "js/img2pdf.js?v=3.1.2", "js/pdf_compress.js?v=3.1.2", "js/sign_pdf.js?v=3.1.2", "js/pdf_stamp.js?v=3.1.2", "js/img_convert.js?v=3.1.2", "js/img_studio.js?v=3.1.2", "js/crop.js?v=3.1.2",
   "vendor/jszip.min.js", "vendor/pdf-lib.min.js", "vendor/pdf.min.js", "vendor/pdf.worker.min.js",
   "vendor/cropper.min.js", "vendor/cropper.min.css",
   "assets/logo.webp", "assets/favicon.png", "assets/icon-192.png", "assets/icon-512.png",
