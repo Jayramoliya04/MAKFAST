@@ -269,20 +269,19 @@
     if (!ready.length) return;
     const btn = $("#cp-zip");
     if (btn) btn.disabled = true;
-    setStatus("Building ZIP archive…");
     try {
-      const zip = new JSZip();
-      const used = new Set();
-      for (const it of ready) {
-        let name = it.outName, n = 1;
-        while (used.has(name.toLowerCase())) name = `${MF.stem(it.outName)}_${n++}.pdf`;
-        used.add(name.toLowerCase());
-        zip.file(name, new Uint8Array(await it.outBlob.arrayBuffer()));
+      const res = await MF.exportZip({
+        items: ready.map((it) => ({ name: it.outName, blob: it.outBlob })),
+        zipName: "makfast_compressed_pdfs.zip",
+        onStatus: setStatus,
+      });
+      if (res.mode === "single" || res.mode === "stream") {
+        toast(`Downloaded ZIP (${res.count} PDF${res.count === 1 ? "" : "s"}).`, "ok");
+        setStatus(`ZIP ready (${formatSize(res.size)}).`);
+      } else if (res.mode === "parts") {
+        toast(`Downloaded ${res.parts} ZIP parts (${res.count} PDFs).`, "ok");
+        setStatus(`Downloaded ${res.parts} ZIP parts.`);
       }
-      const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
-      MF.download(blob, "makfast_compressed_pdfs.zip");
-      toast(`Downloaded ZIP (${ready.length} PDF${ready.length === 1 ? "" : "s"}).`, "ok");
-      setStatus(`ZIP ready (${formatSize(blob.size)}).`);
     } catch (err) {
       toast("ZIP failed: " + (err.message || err), "err");
     } finally {

@@ -637,17 +637,20 @@
     if (!converted.length) return;
     const btn = $("#p2i-zip");
     if (btn) btn.disabled = true;
-    setStatus("Creating ZIP archive…");
     try {
-      const zip = new JSZip();
-      for (const item of converted) {
-        zip.file(item.filename, new Uint8Array(await item.blob.arrayBuffer()));
-      }
-      const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
       const zipName = `${safeStem(pdfName)}_images.zip`;
-      MF.download(blob, zipName);
-      setStatus(`ZIP ready: ${zipName} (${formatSize(blob.size)})`);
-      toast(`Downloaded ${zipName} (${converted.length} image${converted.length === 1 ? "" : "s"}).`, "ok");
+      const res = await MF.exportZip({
+        items: converted.map((item) => ({ name: item.filename, blob: item.blob })),
+        zipName,
+        onStatus: setStatus,
+      });
+      if (res.mode === "single" || res.mode === "stream") {
+        setStatus(`ZIP ready: ${zipName} (${formatSize(res.size)})`);
+        toast(`Downloaded ${zipName} (${res.count} image${res.count === 1 ? "" : "s"}).`, "ok");
+      } else if (res.mode === "parts") {
+        setStatus(`Downloaded ${res.parts} ZIP parts (${res.count} images).`);
+        toast(`Downloaded ${res.parts} ZIP parts (${res.count} images).`, "ok");
+      }
     } catch (err) {
       toast("Failed to build ZIP: " + (err.message || err), "err");
     } finally {

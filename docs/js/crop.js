@@ -157,17 +157,16 @@
     const btn = $("#k-zip");
     if (btn) btn.disabled = true;
     try {
-      const zip = new JSZip();
-      const used = new Set();
-      for (const im of done) {
-        let name = im.outName, n = 1;
-        while (used.has(name.toLowerCase())) name = `${MF.stem(im.outName)} (${n++}).${im.outName.split(".").pop()}`;
-        used.add(name.toLowerCase());
-        zip.file(name, new Uint8Array(await im.result.arrayBuffer()));
+      const res = await MF.exportZip({
+        items: done.map((im) => ({ name: im.outName, blob: im.result })),
+        zipName: "cropped-images.zip",
+        onStatus: info,
+      });
+      if (res.mode === "single" || res.mode === "stream") {
+        toast(`Downloaded ZIP (${res.count} crop${res.count === 1 ? "" : "s"} · ${formatSize(res.size)}).`, "ok");
+      } else if (res.mode === "parts") {
+        toast(`Downloaded ${res.parts} ZIP parts (${res.count} crops).`, "ok");
       }
-      const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
-      MF.download(blob, "cropped-images.zip");
-      toast(`Downloaded ZIP (${done.length} crop${done.length === 1 ? "" : "s"} · ${formatSize(blob.size)}).`, "ok");
     } catch (err) {
       console.error(err);
       toast("ZIP failed: " + (err.message || err), "err");

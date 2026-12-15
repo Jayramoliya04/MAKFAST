@@ -373,17 +373,16 @@
     const btn = $("#wm-zip");
     if (btn) btn.disabled = true;
     try {
-      const zip = new JSZip();
-      const used = new Set();
-      for (const o of outputs) {
-        let name = o.name, n = 1;
-        while (used.has(name.toLowerCase())) name = `${MF.stem(o.name)} (${n++}).${o.name.split(".").pop()}`;
-        used.add(name.toLowerCase());
-        zip.file(name, new Uint8Array(await o.blob.arrayBuffer()));
+      const res = await MF.exportZip({
+        items: outputs.map((o) => ({ name: o.name, blob: o.blob })),
+        zipName: "makfast_studio_images.zip",
+        onStatus: setStatus,
+      });
+      if (res.mode === "single" || res.mode === "stream") {
+        toast(`Saved ZIP (${res.count} image${res.count === 1 ? "" : "s"}).`, "ok");
+      } else if (res.mode === "parts") {
+        toast(`Downloaded ${res.parts} ZIP parts (${res.count} images).`, "ok");
       }
-      const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
-      MF.download(blob, "makfast_studio_images.zip");
-      toast(`Downloaded ZIP (${outputs.length} image${outputs.length === 1 ? "" : "s"}).`, "ok");
     } catch (err) {
       console.error(err);
       toast("ZIP failed: " + (err.message || err), "err");

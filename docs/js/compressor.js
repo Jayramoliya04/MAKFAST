@@ -70,6 +70,8 @@
       for (let step = 0; step < 10; step++) {
         const canvas = draw(bitmap, scale, fmt.mime);
         const { blob, fits } = await bestQuality(canvas, fmt.mime, target);
+        canvas.width = 0;
+        canvas.height = 0;
         if (fits) return { blob, note: scale < 1 ? `resized to ${Math.round(scale * 100)}%` : "" };
         // too big even at the lowest quality: shrink, guided by how far off we are
         const ratio = Math.sqrt(target / blob.size) * 0.95;
@@ -268,22 +270,19 @@
     }
     const zipBtn = $("#c-zip");
     if (zipBtn) zipBtn.disabled = true;
-    status("Packing ZIP…");
     try {
-      const zip = new JSZip();
-      const used = new Set();
-      for (const it of done) {
-        let name = it.outName || (MF.stem(it.file.name) + ".jpg");
-        let n = 1;
-        while (used.has(name.toLowerCase())) name = `${MF.stem(it.outName)} (${n++}).${name.split(".").pop()}`;
-        used.add(name.toLowerCase());
-        const buf = new Uint8Array(await it.out.arrayBuffer());
-        zip.file(name, buf);
+      const res = await MF.exportZip({
+        items: done.map((it) => ({ name: it.outName || (MF.stem(it.file.name) + ".jpg"), blob: it.out })),
+        zipName: "compressed-images.zip",
+        onStatus: status,
+      });
+      if (res.mode === "single" || res.mode === "stream") {
+        status(`Downloaded ${res.count} image${res.count === 1 ? "" : "s"} as a ZIP (${formatSize(res.size)}).`);
+        toast(`Saved compressed-images.zip (${res.count} image${res.count === 1 ? "" : "s"})!`, "ok");
+      } else if (res.mode === "parts") {
+        status(`Downloaded ${res.count} images across ${res.parts} ZIP parts (${formatSize(res.size)}).`);
+        toast(`Downloaded ${res.parts} ZIP parts (${res.count} images)!`, "ok");
       }
-      const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
-      MF.download(blob, "compressed-images.zip");
-      status(`Downloaded ${done.length} image${done.length === 1 ? "" : "s"} as a ZIP (${formatSize(blob.size)}).`);
-      toast(`Downloaded compressed-images.zip (${done.length} image${done.length === 1 ? "" : "s"})!`, "ok");
     } catch (err) {
       console.error(err);
       status("ZIP creation failed.");

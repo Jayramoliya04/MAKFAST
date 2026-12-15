@@ -93,6 +93,275 @@
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   };
 
+  /* -------------------------------------------------------------- streaming & chunked ZIP export */
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(bytes) {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  function dedupeZipEntries(items) {
+    const used = new Set();
+    return items.map((it, idx) => {
+      const raw = (it.name || `file_${idx + 1}`).replace(/^[\\/]+/, "");
+      let name = raw;
+      let n = 1;
+      const dot = raw.lastIndexOf(".");
+      const stem = dot > 0 ? raw.slice(0, dot) : raw;
+      const ext = dot > 0 ? raw.slice(dot) : "";
+      while (used.has(name.toLowerCase())) name = `${stem} (${n++})${ext}`;
+      used.add(name.toLowerCase());
+      return { name, blob: it.blob };
+    });
+  }
+
+  /** Stream a standard PKZIP (with ZIP64 fallback when >4GB / >65535 files) directly to writeChunk(Uint8Array). */
+  MF._streamZipToSink = async function (rawItems, writeChunk, onProgress) {
+    const list = dedupeZipEntries(rawItems);
+    const enc = new TextEncoder();
+    const now = new Date();
+    const dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | ((now.getSeconds() >> 1) & 31);
+    const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+
+    let offset = 0;
+    const entries = [];
+
+    for (let i = 0; i < list.length; i++) {
+      const { name, blob } = list[i];
+      if (onProgress) onProgress(i + 1, list.length, name);
+      const data = new Uint8Array(await blob.arrayBuffer());
+      const crc = crc32(data);
+      const size = data.length;
+      const nameBytes = enc.encode(name);
+      const needZip64 = size >= 0xffffffff || offset >= 0xffffffff;
+      const extraLen = needZip64 ? 16 : 0;
+
+      const lfh = new Uint8Array(30 + nameBytes.length + extraLen);
+      const lv = new DataView(lfh.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, needZip64 ? 45 : 20, true);
+      lv.setUint16(6, 0x0800, true); // UTF-8 filename
+      lv.setUint16(8, 0, true);      // STORE
+      lv.setUint16(10, dosTime, true);
+      lv.setUint16(12, dosDate, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, size >= 0xffffffff ? 0xffffffff : size, true);
+      lv.setUint32(22, size >= 0xffffffff ? 0xffffffff : size, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, extraLen, true);
+      lfh.set(nameBytes, 30);
+      if (needZip64) {
+        const ep = 30 + nameBytes.length;
+        lv.setUint16(ep, 0x0001, true);
+        lv.setUint16(ep + 2, 16, true);
+        lv.setBigUint64(ep + 4, BigInt(size), true);
+        lv.setBigUint64(ep + 12, BigInt(size), true);
+      }
+
+      await writeChunk(lfh);
+      await writeChunk(data);
+      entries.push({ nameBytes, crc, size, offset });
+      offset += lfh.length + size;
+    }
+
+    const cdStart = offset;
+    let cdSize = 0;
+    for (const e of entries) {
+      const bigSize = e.size >= 0xffffffff;
+      const bigOff = e.offset >= 0xffffffff;
+      const fieldsLen = (bigSize ? 16 : 0) + (bigOff ? 8 : 0);
+      const extraLen = fieldsLen ? 4 + fieldsLen : 0;
+      const cdh = new Uint8Array(46 + e.nameBytes.length + extraLen);
+      const cv = new DataView(cdh.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, extraLen ? 45 : 20, true);
+      cv.setUint16(6, extraLen ? 45 : 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, dosTime, true);
+      cv.setUint16(14, dosDate, true);
+      cv.setUint32(16, e.crc, true);
+      cv.setUint32(20, bigSize ? 0xffffffff : e.size, true);
+      cv.setUint32(24, bigSize ? 0xffffffff : e.size, true);
+      cv.setUint16(28, e.nameBytes.length, true);
+      cv.setUint16(30, extraLen, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, bigOff ? 0xffffffff : e.offset, true);
+      cdh.set(e.nameBytes, 46);
+      if (extraLen) {
+        let ep = 46 + e.nameBytes.length;
+        cv.setUint16(ep, 0x0001, true);
+        cv.setUint16(ep + 2, fieldsLen, true);
+        ep += 4;
+        if (bigSize) {
+          cv.setBigUint64(ep, BigInt(e.size), true);
+          cv.setBigUint64(ep + 8, BigInt(e.size), true);
+          ep += 16;
+        }
+        if (bigOff) cv.setBigUint64(ep, BigInt(e.offset), true);
+      }
+      await writeChunk(cdh);
+      cdSize += cdh.length;
+    }
+
+    const needZip64End = entries.length >= 0xffff || cdStart >= 0xffffffff || cdSize >= 0xffffffff;
+    if (needZip64End) {
+      const z64 = new Uint8Array(56 + 20);
+      const zv = new DataView(z64.buffer);
+      zv.setUint32(0, 0x06064b50, true);
+      zv.setBigUint64(4, 44n, true);
+      zv.setUint16(12, 45, true);
+      zv.setUint16(14, 45, true);
+      zv.setUint32(16, 0, true);
+      zv.setUint32(20, 0, true);
+      zv.setBigUint64(24, BigInt(entries.length), true);
+      zv.setBigUint64(32, BigInt(entries.length), true);
+      zv.setBigUint64(40, BigInt(cdSize), true);
+      zv.setBigUint64(48, BigInt(cdStart), true);
+      // ZIP64 EOCD Locator
+      zv.setUint32(56, 0x07064b50, true);
+      zv.setUint32(60, 0, true);
+      zv.setBigUint64(64, BigInt(cdStart + cdSize), true);
+      zv.setUint32(72, 1, true);
+      await writeChunk(z64);
+    }
+
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, Math.min(0xffff, entries.length), true);
+    ev.setUint16(10, Math.min(0xffff, entries.length), true);
+    ev.setUint32(12, Math.min(0xffffffff, cdSize), true);
+    ev.setUint32(16, Math.min(0xffffffff, cdStart), true);
+    ev.setUint16(20, 0, true);
+    await writeChunk(eocd);
+
+    return { count: entries.length, bytes: cdStart + cdSize + (needZip64End ? 76 : 0) + 22 };
+  };
+
+  MF.splitZipBatches = function (items, maxPartBytes = 250 * 1024 * 1024) {
+    const deduped = dedupeZipEntries(items);
+    const parts = [];
+    let cur = [];
+    let curBytes = 0;
+    for (const it of deduped) {
+      const sz = it.blob?.size || 0;
+      if (cur.length && curBytes + sz > maxPartBytes) {
+        parts.push(cur);
+        cur = [];
+        curBytes = 0;
+      }
+      cur.push(it);
+      curBytes += sz;
+    }
+    if (cur.length) parts.push(cur);
+    return parts;
+  };
+
+  /** Safe ZIP exporter: 1-click JSZip for <=250MB batches, Streaming Disk ZIP or Auto-Split Parts for >250MB batches. */
+  MF.exportZip = async function ({ items, zipName = "archive.zip", onStatus, partMaxBytes = 250 * 1024 * 1024 }) {
+    const valid = (items || []).filter((x) => x && x.blob);
+    if (!valid.length) return { mode: "empty", count: 0 };
+    const totalBytes = valid.reduce((s, x) => s + (x.blob.size || 0), 0);
+    const setStat = (m) => { if (onStatus) onStatus(m); };
+
+    const packBlobZip = async (chunk, outName) => {
+      const zip = new JSZip();
+      for (const it of dedupeZipEntries(chunk)) {
+        zip.file(it.name, new Uint8Array(await it.blob.arrayBuffer()));
+      }
+      const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
+      MF.download(blob, outName);
+      return blob.size;
+    };
+
+    if (totalBytes <= partMaxBytes) {
+      setStat("Packing ZIP…");
+      const size = await packBlobZip(valid, zipName);
+      return { mode: "single", count: valid.length, parts: 1, size };
+    }
+
+    const parts = MF.splitZipBatches(valid, partMaxBytes);
+    const canStream = typeof window.showSaveFilePicker === "function";
+
+    const choice = await new Promise((resolve) => {
+      let close = null;
+      const pick = (c) => { if (close) close(); resolve(c); };
+      const body = MF.el("div", {}, [
+        MF.el("p", { style: { margin: "0 0 10px", color: "var(--text-2)" } },
+          `You have ${valid.length} files (${MF.formatSize(totalBytes)} total). Browsers crash if a single ~2 GB ZIP Blob is built in RAM, so choose a safe export mode:`),
+        MF.el("div", { class: "row wrap", style: { marginTop: "14px", justifyContent: "flex-end" } }, [
+          elBtnCancel(),
+          MF.el("button", { class: canStream ? "btn" : "btn primary", type: "button", onclick: () => pick("parts") },
+            `Download ${parts.length} ZIP Parts (~${MF.formatSize(partMaxBytes)} each)`),
+          canStream ? MF.el("button", { class: "btn primary", type: "button", onclick: () => pick("stream") },
+            "Save 1 Single ZIP to Disk (Unlimited GB)") : null,
+        ]),
+      ]);
+      function elBtnCancel() {
+        return MF.el("button", { class: "btn ghost", type: "button", onclick: () => pick("cancel") }, "Cancel");
+      }
+      close = MF.modal("Large Batch ZIP Export", body);
+    });
+
+    if (choice === "cancel") {
+      setStat("ZIP export cancelled.");
+      return { mode: "cancelled", count: 0 };
+    }
+
+    if (choice === "stream") {
+      let handle;
+      try {
+        handle = await window.showSaveFilePicker({
+          suggestedName: zipName,
+          types: [{ description: "ZIP Archive", accept: { "application/zip": [".zip"] } }],
+        });
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          setStat("ZIP save cancelled.");
+          return { mode: "cancelled", count: 0 };
+        }
+        throw err;
+      }
+      const writable = await handle.createWritable();
+      try {
+        const res = await MF._streamZipToSink(valid, (chunk) => writable.write(chunk), (i, n) => {
+          if (i === 1 || i === n || i % 10 === 0) setStat(`Streaming ZIP to disk… (${i}/${n})`);
+        });
+        await writable.close();
+        return { mode: "stream", count: res.count, parts: 1, size: res.bytes };
+      } catch (err) {
+        try { await writable.abort(); } catch (e) {}
+        throw err;
+      }
+    }
+
+    // Multi-part safe chunked ZIP downloads
+    const base = MF.stem(zipName);
+    let totalZipBytes = 0;
+    for (let p = 0; p < parts.length; p++) {
+      setStat(`Packing ZIP part ${p + 1} of ${parts.length} (${parts[p].length} files)…`);
+      totalZipBytes += await packBlobZip(parts[p], `${base}_part${p + 1}.zip`);
+      if (p < parts.length - 1) await new Promise((r) => setTimeout(r, 450));
+    }
+    return { mode: "parts", count: valid.length, parts: parts.length, size: totalZipBytes };
+  };
+
   /** Open the browser's file picker. Resolves with a list of File objects. */
   MF.pickFiles = function ({ accept, multiple = true, directory = false } = {}) {
     return new Promise((resolve) => {
