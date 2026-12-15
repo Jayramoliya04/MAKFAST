@@ -65,28 +65,30 @@
     if (!files.length) { toast("Please choose valid image files.", "err"); return; }
 
     let added = 0;
-    for (const file of files) {
-      try {
-        const d = await decodeImage(file);
+    const CHUNK = 8;
+    for (let start = 0; start < files.length; start += CHUNK) {
+      const slice = files.slice(start, start + CHUNK);
+      const res = await Promise.all(slice.map(async (file) => {
+        try {
+          const bmp = await createImageBitmap(file);
+          const w = bmp.width, h = bmp.height;
+          bmp.close && bmp.close();
+          return { file, width: w, height: h, url: URL.createObjectURL(file) };
+        } catch (e) {
+          try { return await decodeImage(file); }
+          catch (err) { toast(err.message, "err"); return null; }
+        }
+      }));
+      for (let k = 0; k < res.length; k++) {
+        const d = res[k];
+        if (!d) continue;
+        const file = slice[k];
         items.push({
-          id: nextId++,
-          file,
-          name: file.name,
-          size: file.size,
-          origW: d.width,
-          origH: d.height,
-          url: d.url,
-          status: "waiting",
-          outBlob: null,
-          outUrl: null,
-          outName: "",
-          outW: 0,
-          outH: 0,
-          note: "",
+          id: nextId++, file, name: file.name, size: file.size,
+          origW: d.width, origH: d.height, url: d.url,
+          status: "waiting", outBlob: null, outUrl: null, outName: "", outW: 0, outH: 0, note: "",
         });
         added++;
-      } catch (err) {
-        toast(err.message, "err");
       }
     }
     if (added) {
@@ -188,36 +190,49 @@
     renderAll();
     $("#ir-bar").style.width = "0%";
     const fmtObj = FORMATS.find((f) => f.id === settings.format) || FORMATS[0];
-    let done = 0, savedBytes = 0;
-
-    try {
-      for (let i = 0; i < items.length; i++) {
-        const it = items[i];
-        it.status = "working";
-        if (it.outUrl) { URL.revokeObjectURL(it.outUrl); it.outUrl = null; }
-        it.outBlob = null;
-        renderQueue();
-        setStatus(`Resizing ${i + 1} of ${items.length}: ${it.name}…`);
-
-        try {
-          const res = await resizeOne(it, fmtObj);
-          it.outBlob = res.blob;
-          it.outUrl = URL.createObjectURL(res.blob);
-          it.outW = res.width;
-          it.outH = res.height;
-          it.outName = `${MF.stem(it.name)}_${res.width}x${res.height}.${fmtObj.ext}`;
-          it.status = "done";
-          done++;
-          if (res.blob.size < it.size) savedBytes += (it.size - res.blob.size);
-        } catch (err) {
-          it.status = "failed";
-          it.note = err.message || "Failed";
-        }
-        $("#ir-bar").style.width = `${Math.round(((i + 1) / items.length) * 100)}%`;
+    let done = 0, completed = 0, savedBytes = 0, idx = 0, uiRaf = 0;
+    const scheduleUi = () => {
+      if (uiRaf) return;
+      uiRaf = requestAnimationFrame(() => {
+        uiRaf = 0;
+        $("#ir-bar").style.width = `${Math.round((completed / items.length) * 100)}%`;
         paintStats();
         renderQueue();
-        await new Promise((r) => setTimeout(r, 0));
-      }
+      });
+    };
+    const concurrency = Math.min(6, Math.max(2, navigator.hardwareConcurrency || 4), items.length);
+
+    try {
+      const work = async () => {
+        while (idx < items.length) {
+          const i = idx++;
+          const it = items[i];
+          it.status = "working";
+          if (it.outUrl) { URL.revokeObjectURL(it.outUrl); it.outUrl = null; }
+          it.outBlob = null;
+          setStatus(`Resizing ${i + 1} of ${items.length}: ${it.name}…`);
+
+          try {
+            const res = await resizeOne(it, fmtObj);
+            it.outBlob = res.blob;
+            it.outUrl = URL.createObjectURL(res.blob);
+            it.outW = res.width;
+            it.outH = res.height;
+            it.outName = `${MF.stem(it.name)}_${res.width}x${res.height}.${fmtObj.ext}`;
+            it.status = "done";
+            done++;
+            if (res.blob.size < it.size) savedBytes += (it.size - res.blob.size);
+          } catch (err) {
+            it.status = "failed";
+            it.note = err.message || "Failed";
+          }
+          completed++;
+          scheduleUi();
+        }
+      };
+      await Promise.all(Array.from({ length: concurrency }, work));
+      if (uiRaf) { cancelAnimationFrame(uiRaf); uiRaf = 0; }
+      $("#ir-bar").style.width = "100%";
       if (done) {
         MF.stats.record(done, savedBytes);
         setStatus(`Resized ${done} image${done === 1 ? "" : "s"} cleanly.`);

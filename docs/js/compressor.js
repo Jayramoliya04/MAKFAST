@@ -13,15 +13,129 @@
   ];
   const PRESETS = [100, 200, 500, 1000];
   const MIN_Q = 0.3, MAX_Q = 0.95;
+  const WORKER_COUNT = Math.min(8, Math.max(2, navigator.hardwareConcurrency || 4));
+  const MAX_LOG_LINES = 100;
 
   let items = [];           // {id, file, status, out, outName, url, outUrl, note, row}
   let nextId = 1;
   let running = false, paused = false, stopped = false;
   let startedAt = 0;
+  let refreshRaf = 0;
+  let logScrollRaf = 0;
   const settings = Object.assign({ kb: 200, format: "jpg", sound: true }, store.get("compressor", {}));
   const save = () => store.set("compressor", settings);
 
-  /* ---------------------------------------------------------------- encode */
+  /* ---------------------------------------------------------------- encode + multi-core Web Worker */
+  const WORKER_SRC = `"use strict";
+  const MIN_Q = 0.3, MAX_Q = 0.95;
+  function draw(bitmap, scale, mime) {
+    const w = Math.max(1, Math.round(bitmap.width * scale));
+    const h = Math.max(1, Math.round(bitmap.height * scale));
+    const c = new OffscreenCanvas(w, h);
+    const ctx = c.getContext("2d");
+    if (mime === "image/jpeg") { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); }
+    ctx.imageSmoothingQuality = (w > 1600 || h > 1600) ? "medium" : "high";
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    return c;
+  }
+  async function bestQuality(canvas, mime, target) {
+    if (mime === "image/png") {
+      const b = await canvas.convertToBlob({ type: mime });
+      return { blob: b, fits: b.size <= target };
+    }
+    const top = await canvas.convertToBlob({ type: mime, quality: MAX_Q });
+    if (top.size <= target) return { blob: top, fits: true };
+    const low = await canvas.convertToBlob({ type: mime, quality: MIN_Q });
+    if (low.size > target) return { blob: low, fits: false };
+    let lo = MIN_Q, hi = MAX_Q, loSz = low.size, hiSz = top.size, best = low;
+    for (let i = 0; i < 4; i++) {
+      // Secant + midpoint blend converges in ~3 steps instead of 6+
+      const span = hiSz - loSz;
+      const frac = span > 0 ? Math.max(0.15, Math.min(0.85, (target - loSz) / span)) : 0.5;
+      const q = lo + (hi - lo) * (0.65 * frac + 0.35 * 0.5);
+      const b = await canvas.convertToBlob({ type: mime, quality: q });
+      if (b.size <= target) { best = b; lo = q; loSz = b.size; }
+      else { hi = q; hiSz = b.size; }
+      if (best.size >= target * 0.92 && best.size <= target) break;
+    }
+    return { blob: best, fits: true };
+  }
+  async function compressOne(file, target, mime) {
+    if (file.size <= target && file.type === mime) return { blob: file, note: "already small" };
+    const bitmap = await createImageBitmap(file);
+    try {
+      let scale = 1;
+      // Estimate smart starting scale for oversized PNGs to avoid slow full-res re-encodes
+      if (mime === "image/png" && file.size > target * 1.15) {
+        scale = Math.min(1, Math.max(0.25, Math.pow((target * 0.95) / file.size, 0.58)));
+      }
+      for (let step = 0; step < 10; step++) {
+        const canvas = draw(bitmap, scale, mime);
+        const { blob, fits } = await bestQuality(canvas, mime, target);
+        canvas.width = 0; canvas.height = 0;
+        if (fits) return { blob, note: scale < 1 ? "resized to " + Math.round(scale * 100) + "%" : "" };
+        const ratio = Math.sqrt(target / blob.size) * 0.93;
+        scale *= Math.min(0.88, Math.max(0.45, ratio));
+        if (bitmap.width * scale < 24 || bitmap.height * scale < 24) break;
+      }
+      throw new Error("cannot reach the target size");
+    } finally {
+      bitmap.close && bitmap.close();
+    }
+  }
+  self.onmessage = async (e) => {
+    const { id, file, target, mime } = e.data;
+    try {
+      const res = await compressOne(file, target, mime);
+      self.postMessage({ id, ok: true, blob: res.blob, note: res.note });
+    } catch (err) {
+      self.postMessage({ id, ok: false, error: (err && err.message) || "failed" });
+    }
+  };`;
+
+  function createWorkerPool(count) {
+    if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") return null;
+    try {
+      const url = URL.createObjectURL(new Blob([WORKER_SRC], { type: "application/javascript" }));
+      const workers = [];
+      let jobSeq = 1;
+      for (let i = 0; i < count; i++) {
+        const w = new Worker(url);
+        const pending = new Map();
+        w.onmessage = (e) => {
+          const cb = pending.get(e.data.id);
+          if (!cb) return;
+          pending.delete(e.data.id);
+          if (e.data.ok) cb.resolve({ blob: e.data.blob, note: e.data.note });
+          else cb.reject(new Error(e.data.error));
+        };
+        w.onerror = (err) => {
+          for (const cb of pending.values()) cb.reject(new Error(err.message || "worker error"));
+          pending.clear();
+        };
+        workers.push({
+          run(file, target, mime) {
+            return new Promise((resolve, reject) => {
+              const id = jobSeq++;
+              pending.set(id, { resolve, reject });
+              w.postMessage({ id, file, target, mime });
+            });
+          },
+          terminate() { w.terminate(); },
+        });
+      }
+      return {
+        workers,
+        destroy() {
+          for (const w of workers) w.terminate();
+          URL.revokeObjectURL(url);
+        },
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
   function makeCanvas(w, h) {
     if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(w, h);
     return Object.assign(document.createElement("canvas"), { width: w, height: h });
@@ -36,7 +150,7 @@
     const c = makeCanvas(w, h);
     const ctx = c.getContext("2d");
     if (mime === "image/jpeg") { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); }   // JPG has no transparency
-    ctx.imageSmoothingQuality = "high";
+    ctx.imageSmoothingQuality = (w > 1600 || h > 1600) ? "medium" : "high";
     ctx.drawImage(bitmap, 0, 0, w, h);
     return c;
   }
@@ -49,24 +163,29 @@
     }
     const top = await toBlob(canvas, mime, MAX_Q);
     if (top.size <= target) return { blob: top, fits: true };
-    let lo = MIN_Q, hi = MAX_Q, best = null;
-    let low = await toBlob(canvas, mime, MIN_Q);
+    const low = await toBlob(canvas, mime, MIN_Q);
     if (low.size > target) return { blob: low, fits: false };
-    best = low;
-    for (let i = 0; i < 6; i++) {
-      const q = (lo + hi) / 2;
+    let lo = MIN_Q, hi = MAX_Q, loSz = low.size, hiSz = top.size, best = low;
+    for (let i = 0; i < 4; i++) {
+      const span = hiSz - loSz;
+      const frac = span > 0 ? Math.max(0.15, Math.min(0.85, (target - loSz) / span)) : 0.5;
+      const q = lo + (hi - lo) * (0.65 * frac + 0.35 * 0.5);
       const b = await toBlob(canvas, mime, q);
-      if (b.size <= target) { best = b; lo = q; } else hi = q;
+      if (b.size <= target) { best = b; lo = q; loSz = b.size; }
+      else { hi = q; hiSz = b.size; }
+      if (best.size >= target * 0.92 && best.size <= target) break;
     }
     return { blob: best, fits: true };
   }
 
   async function compress(file, target, fmt) {
+    if (file.size <= target && file.type === fmt.mime) return { blob: file, note: "already small" };
     const bitmap = await createImageBitmap(file);
     try {
-      // already small enough and in the right format: keep the original bytes
-      if (file.size <= target && file.type === fmt.mime) return { blob: file, note: "already small" };
       let scale = 1;
+      if (fmt.mime === "image/png" && file.size > target * 1.15) {
+        scale = Math.min(1, Math.max(0.25, Math.pow((target * 0.95) / file.size, 0.58)));
+      }
       for (let step = 0; step < 10; step++) {
         const canvas = draw(bitmap, scale, fmt.mime);
         const { blob, fits } = await bestQuality(canvas, fmt.mime, target);
@@ -74,8 +193,8 @@
         canvas.height = 0;
         if (fits) return { blob, note: scale < 1 ? `resized to ${Math.round(scale * 100)}%` : "" };
         // too big even at the lowest quality: shrink, guided by how far off we are
-        const ratio = Math.sqrt(target / blob.size) * 0.95;
-        scale *= Math.min(0.9, Math.max(0.5, ratio));
+        const ratio = Math.sqrt(target / blob.size) * 0.93;
+        scale *= Math.min(0.88, Math.max(0.45, ratio));
         if (bitmap.width * scale < 24 || bitmap.height * scale < 24) break;
       }
       throw new Error("cannot reach the target size");
@@ -90,12 +209,14 @@
     const imgs = files.filter(MF.isImage);
     const skipped = files.length - imgs.length;
     if (!imgs.length) { toast("No images found. Use JPG, PNG, WEBP, GIF, BMP or AVIF files.", "err"); return; }
+    const frag = document.createDocumentFragment();
     for (const file of imgs) {
       const it = { id: nextId++, file, status: "waiting" };
       it.url = URL.createObjectURL(file);
       items.push(it);
-      $("#c-queue").append(renderRow(it));
+      frag.append(renderRow(it));
     }
+    $("#c-queue").append(frag);
     log(`Added ${imgs.length} image${imgs.length > 1 ? "s" : ""}${skipped ? ` (${skipped} other file${skipped > 1 ? "s" : ""} ignored)` : ""}.`);
     refresh();
   }
@@ -196,10 +317,24 @@
   }
   let startCount = 0;
 
+  function scheduleRefresh() {
+    if (refreshRaf) return;
+    refreshRaf = requestAnimationFrame(() => {
+      refreshRaf = 0;
+      refresh();
+    });
+  }
+
   function log(msg, kind) {
     const box = $("#c-log");
     box.append(el("div", { class: kind || "" }, `${new Date().toLocaleTimeString()}  ${msg}`));
-    box.scrollTop = box.scrollHeight;
+    while (box.childElementCount > MAX_LOG_LINES) box.firstElementChild.remove();
+    if (!logScrollRaf) {
+      logScrollRaf = requestAnimationFrame(() => {
+        logScrollRaf = 0;
+        box.scrollTop = box.scrollHeight;
+      });
+    }
   }
   const status = (msg) => { $("#c-status").textContent = msg; };
 
@@ -214,22 +349,26 @@
     startedAt = performance.now();
     startCount = items.filter((i) => i.status === "done" || i.status === "failed" || i.status === "skipped").length;
     $("#c-start").hidden = true; $("#c-running").hidden = false; $("#c-pause").textContent = "Pause";
-    log(`Started: max ${kb} KB, ${fmt.label}.`);
+    log(`Started: max ${kb} KB, ${fmt.label} (${WORKER_COUNT} parallel workers).`);
     refresh();
 
     const queue = items.filter((i) => i.status === "waiting");
-    const workers = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+    const pool = createWorkerPool(Math.min(WORKER_COUNT, Math.max(1, queue.length)));
+    const concurrency = pool ? pool.workers.length : Math.min(4, Math.max(1, queue.length));
     let index = 0;
-    const work = async () => {
+    const work = async (workerIdx) => {
+      const worker = pool ? pool.workers[workerIdx] : null;
       while (index < queue.length && !stopped) {
         while (paused && !stopped) await new Promise((r) => setTimeout(r, 150));
         if (stopped) break;
         const it = queue[index++];
         if (!items.includes(it)) continue;   // cleared meanwhile
         it.status = "working"; paintRow(it);
-        status(`Compressing ${it.file.name}…`);
+        status(`Compressing (${index}/${queue.length}) ${it.file.name}…`);
         try {
-          const { blob, note } = await compress(it.file, target, fmt);
+          const { blob, note } = worker
+            ? await worker.run(it.file, target, fmt.mime)
+            : await compress(it.file, target, fmt);
           it.out = blob;
           it.note = note;
           it.outName = MF.stem(it.file.name) + "." + fmt.ext;
@@ -241,10 +380,14 @@
           log(`✕ ${it.file.name}: ${it.note}`, "err");
         }
         paintRow(it);
-        refresh();
+        scheduleRefresh();
       }
     };
-    await Promise.all(Array.from({ length: workers }, work));
+    try {
+      await Promise.all(Array.from({ length: concurrency }, (_, i) => work(i)));
+    } finally {
+      if (pool) pool.destroy();
+    }
     for (const it of queue) if (it.status === "working") { it.status = "waiting"; paintRow(it); }
 
     running = false;
@@ -306,7 +449,7 @@
   MF.registerReceiver("compressor", "image", addFiles);
   MF.tool("compressor", {
     mount() {
-      $("#c-threads").textContent = `${Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1))} at a time · runs on your device`;
+      $("#c-threads").textContent = `${WORKER_COUNT} workers at a time · multi-core local`;
       $("#c-kb").value = settings.kb;
       $("#c-kb").addEventListener("change", () => {
         const raw = Number($("#c-kb").value);

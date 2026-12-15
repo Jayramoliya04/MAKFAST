@@ -270,38 +270,53 @@
 
     let doneCount = 0;
     let failedCount = 0;
-
-    try {
-      for (let i = 0; i < items.length; i++) {
-        const it = items[i];
-        it.status = "working";
-        if (it.outUrl) { URL.revokeObjectURL(it.outUrl); it.outUrl = null; }
-        it.outBlob = null;
-        renderQueue();
-        setStatus(`Converting ${i + 1} of ${items.length}: ${it.name} → ${fmtObj.label}…`);
-
-        try {
-          const res = await convertOne(it, fmtObj);
-          it.outBlob = res.blob;
-          it.outUrl = URL.createObjectURL(res.blob);
-          it.outName = `${MF.stem(it.name)}.${fmtObj.ext}`;
-          it.outFmt = fmtObj.label;
-          it.outSize = res.blob.size;
-          it.outW = res.width;
-          it.outH = res.height;
-          it.status = "done";
-          doneCount++;
-        } catch (err) {
-          it.status = "failed";
-          it.note = err.message || "Failed";
-          failedCount++;
-        }
-
-        $("#icv-bar").style.width = `${Math.round(((i + 1) / items.length) * 100)}%`;
+    let completed = 0;
+    let idx = 0;
+    let uiRaf = 0;
+    const scheduleUi = () => {
+      if (uiRaf) return;
+      uiRaf = requestAnimationFrame(() => {
+        uiRaf = 0;
+        $("#icv-bar").style.width = `${Math.round((completed / items.length) * 100)}%`;
         paintStats();
         renderQueue();
-        await new Promise((r) => setTimeout(r, 0));
-      }
+      });
+    };
+    const concurrency = Math.min(6, Math.max(2, navigator.hardwareConcurrency || 4), items.length);
+
+    try {
+      const work = async () => {
+        while (idx < items.length) {
+          const i = idx++;
+          const it = items[i];
+          it.status = "working";
+          if (it.outUrl) { URL.revokeObjectURL(it.outUrl); it.outUrl = null; }
+          it.outBlob = null;
+          setStatus(`Converting ${i + 1} of ${items.length}: ${it.name} → ${fmtObj.label}…`);
+
+          try {
+            const res = await convertOne(it, fmtObj);
+            it.outBlob = res.blob;
+            it.outUrl = URL.createObjectURL(res.blob);
+            it.outName = `${MF.stem(it.name)}.${fmtObj.ext}`;
+            it.outFmt = fmtObj.label;
+            it.outSize = res.blob.size;
+            it.outW = res.width;
+            it.outH = res.height;
+            it.status = "done";
+            doneCount++;
+          } catch (err) {
+            it.status = "failed";
+            it.note = err.message || "Failed";
+            failedCount++;
+          }
+          completed++;
+          scheduleUi();
+        }
+      };
+      await Promise.all(Array.from({ length: concurrency }, work));
+      if (uiRaf) { cancelAnimationFrame(uiRaf); uiRaf = 0; }
+      $("#icv-bar").style.width = "100%";
 
       if (doneCount) {
         const saved = items.filter((i) => i.status === "done").reduce((s, i) => s + Math.max(0, i.size - i.outSize), 0);

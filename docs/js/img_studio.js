@@ -331,31 +331,37 @@
     $("#wm-bar").style.width = "0%";
 
     const fmtObj = OUT_FORMATS.find((f) => f.id === settings.format) || OUT_FORMATS[0];
-    const results = [];
+    const results = new Array(items.length);
+    let idx = 0, completed = 0;
+    const concurrency = Math.min(4, Math.max(2, navigator.hardwareConcurrency || 4), items.length);
 
     try {
-      for (let i = 0; i < items.length; i++) {
-        const it = items[i];
-        setStatus(`Processing ${i + 1} of ${items.length}: ${it.name}…`);
-        const d = await decodeImage(it.file);
-        try {
-          const canvas = renderProcessedCanvas(d.img, d.width, d.height, fmtObj.id);
-          const blob = await canvasToBlob(canvas, fmtObj.mime, fmtObj.id === "png" ? undefined : 0.92);
-          canvas.width = 0; canvas.height = 0;
-          results.push({
-            id: it.id,
-            name: `${MF.stem(it.name)}_studio.${fmtObj.ext}`,
-            blob,
-            url: URL.createObjectURL(blob),
-            size: blob.size,
-          });
-        } finally {
-          URL.revokeObjectURL(d.url);
+      const work = async () => {
+        while (idx < items.length) {
+          const i = idx++;
+          const it = items[i];
+          setStatus(`Processing ${i + 1} of ${items.length}: ${it.name}…`);
+          const d = await decodeImage(it.file);
+          try {
+            const canvas = renderProcessedCanvas(d.img, d.width, d.height, fmtObj.id);
+            const blob = await canvasToBlob(canvas, fmtObj.mime, fmtObj.id === "png" ? undefined : 0.92);
+            canvas.width = 0; canvas.height = 0;
+            results[i] = {
+              id: it.id,
+              name: `${MF.stem(it.name)}_studio.${fmtObj.ext}`,
+              blob,
+              url: URL.createObjectURL(blob),
+              size: blob.size,
+            };
+          } finally {
+            URL.revokeObjectURL(d.url);
+          }
+          completed++;
+          $("#wm-bar").style.width = `${Math.round((completed / items.length) * 100)}%`;
         }
-        $("#wm-bar").style.width = `${Math.round(((i + 1) / items.length) * 100)}%`;
-        await new Promise((r) => setTimeout(r, 0));
-      }
-      outputs = results;
+      };
+      await Promise.all(Array.from({ length: concurrency }, work));
+      outputs = results.filter(Boolean);
       MF.stats.record(outputs.length, 0);
       setStatus(`Processed ${outputs.length} image${outputs.length === 1 ? "" : "s"} (${fmtObj.label}).`);
       toast(`Processed ${outputs.length} image${outputs.length === 1 ? "" : "s"}!`, "ok");
