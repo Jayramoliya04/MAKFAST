@@ -192,9 +192,9 @@
       const q = (search.value || "").trim().toLowerCase();
       let visible = 0;
       for (const tile of tiles) {
-        const cat = tile.dataset.cat || "all";
+        const cats = (tile.dataset.cat || "all").split(/\s+/);
         const text = (tile.textContent || "").toLowerCase();
-        const matchCat = activeCat === "all" || cat === activeCat;
+        const matchCat = activeCat === "all" || cats.includes(activeCat);
         const matchQuery = !q || text.includes(q);
         const show = matchCat && matchQuery;
         tile.hidden = !show;

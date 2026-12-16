@@ -5,14 +5,18 @@
   const { $, el, toast, formatSize } = MF;
 
   const PRESETS = [
-    { id: "passport", label: "Passport 413×531", w: 413, h: 531, fit: "cover" },
-    { id: "exam", label: "Form 200×230", w: 200, h: 230, fit: "cover" },
-    { id: "sign", label: "Sign 300×100", w: 300, h: 100, fit: "contain" },
-    { id: "square", label: "500×500", w: 500, h: 500, fit: "cover" },
-    { id: "ig-post", label: "IG 1080×1080", w: 1080, h: 1080, fit: "cover" },
-    { id: "ig-story", label: "Story 1080×1920", w: 1080, h: 1920, fit: "cover" },
-    { id: "yt", label: "YT 1280×720", w: 1280, h: 720, fit: "cover" },
-    { id: "half", label: "50% Scale", scale: 0.5 },
+    { id: "ssc-photo", label: "SSC Photo (20–50KB)", w: 413, h: 531, fit: "cover", minKb: 20, maxKb: 50 },
+    { id: "ssc-sign", label: "SSC Sign (10–20KB)", w: 472, h: 236, fit: "contain", minKb: 10, maxKb: 20 },
+    { id: "upsc-photo", label: "UPSC (20–300KB)", w: 350, h: 350, fit: "cover", minKb: 20, maxKb: 300 },
+    { id: "ibps-photo", label: "Bank / IBPS 200×230", w: 200, h: 230, fit: "cover", minKb: 20, maxKb: 50 },
+    { id: "ibps-sign", label: "Bank Sign 140×60", w: 140, h: 60, fit: "contain", minKb: 10, maxKb: 20 },
+    { id: "pan-photo", label: "PAN Photo (≤30KB)", w: 213, h: 213, fit: "cover", minKb: 0, maxKb: 30 },
+    { id: "pan-sign", label: "PAN Sign (≤60KB)", w: 400, h: 200, fit: "contain", minKb: 0, maxKb: 60 },
+    { id: "passport", label: "Passport 413×531", w: 413, h: 531, fit: "cover", minKb: 0, maxKb: 0 },
+    { id: "ig-post", label: "IG 1080×1080", w: 1080, h: 1080, fit: "cover", minKb: 0, maxKb: 0 },
+    { id: "ig-story", label: "Story 1080×1920", w: 1080, h: 1920, fit: "cover", minKb: 0, maxKb: 0 },
+    { id: "yt", label: "YT 1280×720", w: 1280, h: 720, fit: "cover", minKb: 0, maxKb: 0 },
+    { id: "half", label: "50% Scale", scale: 0.5, minKb: 0, maxKb: 0 },
   ];
 
   const FIT_MODES = [
@@ -27,14 +31,23 @@
     { id: "webp", label: "WEBP", mime: "image/webp", ext: "webp", opaque: false },
   ];
 
+  const todayStr = () => {
+    const d = new Date();
+    return `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`;
+  };
+
   const DEFAULT_SETTINGS = {
-    preset: "passport",
+    preset: "ssc-photo",
     width: 413,
     height: 531,
     lock: false,
     fit: "cover",
     format: "jpg",
-    maxKb: 0,
+    minKb: 20,
+    maxKb: 50,
+    dopOn: false,
+    dopName: "",
+    dopDate: todayStr(),
   };
 
   let items = []; // [{id, file, name, size, origW, origH, url, status, outBlob, outUrl, outName, outW, outH, note}]
@@ -163,19 +176,79 @@
         ctx.drawImage(d.img, sx, sy, sw, sh, 0, 0, tw, th);
       }
 
+      if (settings.dopOn && (settings.dopName.trim() || settings.dopDate.trim())) {
+        const stripH = Math.max(28, Math.round(th * 0.17));
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, th - stripH, tw, stripH);
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fillRect(0, th - stripH, tw, Math.max(1, Math.round(th * 0.004)));
+        ctx.fillStyle = "#0f172a";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const nameTxt = settings.dopName.trim().toUpperCase();
+        const dateTxt = settings.dopDate.trim() ? `DOP: ${settings.dopDate.trim()}` : "";
+        if (nameTxt && dateTxt) {
+          const f1 = Math.max(9, Math.min(22, Math.round(stripH * 0.34)));
+          const f2 = Math.max(9, Math.min(20, Math.round(stripH * 0.31)));
+          ctx.font = `700 ${f1}px Arial, sans-serif`;
+          ctx.fillText(nameTxt, tw / 2, th - stripH * 0.66, tw - 12);
+          ctx.font = `700 ${f2}px Arial, sans-serif`;
+          ctx.fillText(dateTxt, tw / 2, th - stripH * 0.28, tw - 12);
+        } else {
+          const line = nameTxt || dateTxt;
+          const f = Math.max(10, Math.min(24, Math.round(stripH * 0.44)));
+          ctx.font = `700 ${f}px Arial, sans-serif`;
+          ctx.fillText(line, tw / 2, th - stripH / 2, tw - 12);
+        }
+      }
+
       const maxBytes = Number(settings.maxKb) >= 5 ? Number(settings.maxKb) * 1024 : 0;
+      const minBytes = Number(settings.minKb) >= 2 ? Number(settings.minKb) * 1024 : 0;
       let blob;
       if (maxBytes && fmtObj.id !== "png") {
-        let lo = 0.2, hi = 0.96, best = null;
+        let lo = 0.2, hi = 0.98, best = null;
         for (let step = 0; step < 6; step++) {
           const mid = (lo + hi) / 2;
           const b = await canvasToBlob(canvas, fmtObj.mime, mid);
           if (b.size <= maxBytes) { best = b; lo = mid; }
           else { hi = mid; }
         }
-        blob = best || await canvasToBlob(canvas, fmtObj.mime, 0.25);
+        blob = best || await canvasToBlob(canvas, fmtObj.mime, 0.22);
       } else {
-        blob = await canvasToBlob(canvas, fmtObj.mime, fmtObj.id === "png" ? undefined : 0.92);
+        blob = await canvasToBlob(canvas, fmtObj.mime, fmtObj.id === "png" ? undefined : 0.94);
+      }
+
+      if (minBytes && blob.size < minBytes && fmtObj.id === "jpg") {
+        const hiBlob = await canvasToBlob(canvas, fmtObj.mime, 1.0);
+        if (!maxBytes || hiBlob.size <= maxBytes) blob = hiBlob;
+        if (blob.size < minBytes) {
+          const targetTotal = maxBytes ? Math.min(maxBytes - 64, minBytes + 1024) : (minBytes + 1024);
+          let need = Math.max(0, targetTotal - blob.size);
+          if (need > 0) {
+            const raw = new Uint8Array(await blob.arrayBuffer());
+            if (raw[0] === 0xff && raw[1] === 0xd8) {
+              const comChunks = [];
+              while (need > 0) {
+                const bodyLen = Math.min(60000, Math.max(16, need - 4));
+                const seg = new Uint8Array(4 + bodyLen);
+                seg[0] = 0xff; seg[1] = 0xfe;
+                const segLen = bodyLen + 2;
+                seg[2] = (segLen >> 8) & 0xff;
+                seg[3] = segLen & 0xff;
+                seg.fill(0x20, 4);
+                comChunks.push(seg);
+                need -= seg.length;
+              }
+              const extra = comChunks.reduce((s, c) => s + c.length, 0);
+              const out = new Uint8Array(raw.length + extra);
+              out.set(raw.subarray(0, 2), 0);
+              let off = 2;
+              for (const c of comChunks) { out.set(c, off); off += c.length; }
+              out.set(raw.subarray(2), off);
+              blob = new Blob([out], { type: "image/jpeg" });
+            }
+          }
+        }
       }
       canvas.width = 0; canvas.height = 0;
       return { blob, width: tw, height: th };
@@ -295,7 +368,12 @@
     $("#ir-width").value = String(settings.width);
     $("#ir-height").value = String(settings.height);
     $("#ir-lock").checked = !!settings.lock;
+    if ($("#ir-minkb")) $("#ir-minkb").value = settings.minKb ? String(settings.minKb) : "";
     $("#ir-maxkb").value = settings.maxKb ? String(settings.maxKb) : "";
+    if ($("#ir-dop-on")) $("#ir-dop-on").checked = !!settings.dopOn;
+    if ($("#ir-dop-fields")) $("#ir-dop-fields").hidden = !settings.dopOn;
+    if ($("#ir-dop-name")) $("#ir-dop-name").value = settings.dopName || "";
+    if ($("#ir-dop-date")) $("#ir-dop-date").value = settings.dopDate || "";
     const ready = items.filter((x) => x.outBlob);
     $("#ir-run").disabled = busy || !items.length;
     $("#ir-zip").disabled = busy || !ready.length;
@@ -362,6 +440,8 @@
             if (p.w) settings.width = p.w;
             if (p.h) settings.height = p.h;
             if (p.fit) settings.fit = p.fit;
+            settings.minKb = Number(p.minKb) || 0;
+            settings.maxKb = Number(p.maxKb) || 0;
             saveSettings();
             renderAll();
           },
@@ -393,14 +473,53 @@
         if (v) { settings.height = v; settings.preset = "custom"; saveSettings(); paintStats(); }
       });
       $("#ir-lock").addEventListener("change", (e) => { settings.lock = e.target.checked; saveSettings(); });
+      if ($("#ir-minkb")) {
+        $("#ir-minkb").addEventListener("change", () => {
+          const v = Number($("#ir-minkb").value);
+          settings.minKb = Number.isFinite(v) && v >= 2 ? Math.round(v) : 0;
+          $("#ir-minkb").value = settings.minKb ? String(settings.minKb) : "";
+          saveSettings();
+        });
+      }
       $("#ir-maxkb").addEventListener("change", () => {
         const v = Number($("#ir-maxkb").value);
         settings.maxKb = Number.isFinite(v) && v >= 5 ? Math.round(v) : 0;
         $("#ir-maxkb").value = settings.maxKb ? String(settings.maxKb) : "";
         saveSettings();
       });
+      if ($("#ir-dop-on")) {
+        $("#ir-dop-on").addEventListener("change", (e) => {
+          settings.dopOn = e.target.checked;
+          saveSettings();
+          renderControls();
+        });
+      }
+      if ($("#ir-dop-name")) {
+        $("#ir-dop-name").addEventListener("input", (e) => {
+          settings.dopName = e.target.value;
+          saveSettings();
+        });
+      }
+      if ($("#ir-dop-date")) {
+        $("#ir-dop-date").addEventListener("input", (e) => {
+          settings.dopDate = e.target.value;
+          saveSettings();
+        });
+      }
 
       MF.dropZone($("#ir-drop"), addImages);
+      const pSlot = el("div");
+      const rPanel = $('.page[data-page="image-resizer"] .tool-body > .panel.glass');
+      if (rPanel) rPanel.prepend(pSlot);
+      MF.renderPresetBar(pSlot, {
+        scope: "image-resizer",
+        getData: () => ({ preset: settings.preset, width: settings.width, height: settings.height, lock: settings.lock, fit: settings.fit, format: settings.format, minKb: settings.minKb, maxKb: settings.maxKb, dopOn: settings.dopOn, dopName: settings.dopName, dopDate: settings.dopDate }),
+        applyData: (d) => {
+          Object.assign(settings, d);
+          saveSettings();
+          renderAll();
+        },
+      });
       renderAll();
       setStatus("Ready. Pick a preset or custom dimensions and drop images.");
     },

@@ -338,6 +338,24 @@
       });
 
       MF.dropZone($("#ps-drop"), openPdfFiles);
+      const pSlot = el("div");
+      const sPanel = $('.page[data-page="pdf-watermark"] .tool-body > .panel.glass');
+      if (sPanel) sPanel.prepend(pSlot);
+      MF.renderPresetBar(pSlot, {
+        scope: "pdf-watermark",
+        getData: () => ({
+          numPos: settings.numPos, numStyle: settings.numStyle, numStart: settings.numStart,
+          wmText: settings.wmText, wmColor: settings.wmColor, wmOpacity: settings.wmOpacity, wmSize: settings.wmSize,
+        }),
+        applyData: (d) => {
+          Object.assign(settings, d);
+          saveSettings();
+          $("#ps-num-start").value = String(settings.numStart);
+          $("#ps-wm-text").value = settings.wmText || "";
+          renderAll();
+          renderPreview();
+        },
+      });
       renderAll();
       setStatus("Ready. Open a PDF to add page numbers and watermarks.");
     },

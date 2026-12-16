@@ -775,6 +775,20 @@
       MF.dropZone($("#p2i-drop"), (files) => openPdfFile(files));
       MF.dropZone($("#p2i-upload-zone"), (files) => openPdfFile(files));
 
+      const pSlot = el("div");
+      const pPanel = $('.page[data-page="pdf-to-image"] .tool-body > .panel.glass');
+      if (pPanel) pPanel.prepend(pSlot);
+      MF.renderPresetBar(pSlot, {
+        scope: "pdf-to-image",
+        getData: () => ({ format: settings.format, quality: settings.quality, dpi: settings.dpi, pageMode: settings.pageMode }),
+        applyData: (d) => {
+          Object.assign(settings, d);
+          saveSettings();
+          paintStats();
+          paintSettings();
+        },
+      });
+
       renderAll();
       setStatus("Ready. Upload or drop a PDF to convert pages to JPG or PNG.");
     },

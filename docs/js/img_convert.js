@@ -1,5 +1,5 @@
 /* Image Converter: converts any browser-readable image (JPG, PNG, WEBP, GIF,
-   BMP, AVIF, SVG, ICO) into JPG, PNG, WEBP, BMP, or ICO locally in browser. */
+   BMP, AVIF, SVG, ICO) plus iPhone HEIC/HEIF into JPG, PNG, WEBP, BMP, or ICO in browser. */
 (function () {
   "use strict";
   const { $, el, toast, formatSize } = MF;
@@ -27,11 +27,28 @@
   const settings = Object.assign({}, DEFAULT_SETTINGS, MF.store.get("img_convert", {}));
   const saveSettings = () => MF.store.set("img_convert", settings);
 
+  const isHeicFile = (file) => file && (/^image\/hei[cf]$/i.test(file.type) || /\.(heic|heif)$/i.test(file.name));
+
   function isConvertibleImage(file) {
     if (!file) return false;
-    if (MF.isImage(file)) return true;
+    if (MF.isImage(file) || isHeicFile(file)) return true;
     return /^image\/(svg\+xml|x-icon|vnd\.microsoft\.icon|tiff)$/i.test(file.type) ||
       /\.(svg|ico)$/i.test(file.name);
+  }
+
+  let heicLoader = null;
+  function loadHeic2Any() {
+    if (window.heic2any) return Promise.resolve(window.heic2any);
+    if (!heicLoader) {
+      heicLoader = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
+        s.onload = () => window.heic2any ? resolve(window.heic2any) : reject(new Error("HEIC decoder unavailable."));
+        s.onerror = () => { heicLoader = null; reject(new Error("Could not download iPhone HEIC decoder (check internet).")); };
+        document.head.appendChild(s);
+      });
+    }
+    return heicLoader;
   }
 
   function extLabel(name, type) {
@@ -144,17 +161,29 @@
     if (busy || !fileList || !fileList.length) return;
     const files = Array.from(fileList).filter(isConvertibleImage);
     if (!files.length) {
-      toast("Please choose valid image files (JPG, PNG, WEBP, GIF, BMP, AVIF, SVG, ICO).", "err");
+      toast("Please choose valid image files (JPG, PNG, WEBP, HEIC, GIF, BMP, AVIF, SVG, ICO).", "err");
       return;
     }
 
     let added = 0;
     for (const file of files) {
       try {
-        const decoded = await decodeFileToDrawable(file);
+        let workFile = file;
+        let decoded;
+        try {
+          decoded = await decodeFileToDrawable(workFile);
+        } catch (nativeErr) {
+          if (!isHeicFile(file)) throw nativeErr;
+          setStatus(`Decoding iPhone HEIC: ${file.name}…`);
+          const heic2any = await loadHeic2Any();
+          const out = await heic2any({ blob: file, toType: "image/png" });
+          const pngBlob = Array.isArray(out) ? out[0] : out;
+          workFile = new File([pngBlob], file.name, { type: "image/png" });
+          decoded = await decodeFileToDrawable(workFile);
+        }
         items.push({
           id: nextId++,
-          file,
+          file: workFile,
           name: file.name,
           srcExt: extLabel(file.name, file.type),
           size: file.size,
@@ -168,7 +197,7 @@
           outSize: 0,
           outW: 0,
           outH: 0,
-          note: "",
+          note: isHeicFile(file) ? "iPhone HEIC decoded" : "",
         });
         added++;
       } catch (err) {
@@ -498,7 +527,7 @@
   MF.registerReceiver("image-converter", "image", addFiles);
   MF.tool("image-converter", {
     mount() {
-      const pick = async (dir) => addFiles(await MF.pickFiles({ accept: "image/*,.svg,.ico", multiple: true, directory: dir }));
+      const pick = async (dir) => addFiles(await MF.pickFiles({ accept: "image/*,.svg,.ico,.heic,.heif", multiple: true, directory: dir }));
       $("#icv-open").addEventListener("click", () => pick(false));
       $("#icv-open2").addEventListener("click", () => pick(false));
       $("#icv-folder").addEventListener("click", () => pick(true));
@@ -563,6 +592,18 @@
       });
 
       MF.dropZone($("#icv-drop"), addFiles);
+      const pSlot = el("div");
+      const icPanel = $('.page[data-page="image-converter"] .tool-body > .panel.glass');
+      if (icPanel) icPanel.prepend(pSlot);
+      MF.renderPresetBar(pSlot, {
+        scope: "image-converter",
+        getData: () => ({ format: settings.format, quality: settings.quality, bg: settings.bg, scale: settings.scale, icoSize: settings.icoSize }),
+        applyData: (d) => {
+          Object.assign(settings, d);
+          saveSettings();
+          renderAll();
+        },
+      });
       renderAll();
       setStatus("Ready. Drop images in any format and pick the output format you want.");
     },

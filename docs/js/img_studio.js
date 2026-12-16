@@ -615,6 +615,25 @@
       bindSlider("#wm-size", "wmSize");
 
       MF.dropZone($("#wm-drop"), addImages);
+      const pSlot = el("div");
+      const wPanel = $('.page[data-page="watermark"] .tool-body > .panel.glass');
+      if (wPanel) wPanel.prepend(pSlot);
+      MF.renderPresetBar(pSlot, {
+        scope: "watermark",
+        getData: () => ({
+          filter: settings.filter, brightness: settings.brightness, contrast: settings.contrast, radius: settings.radius,
+          wmMode: settings.wmMode, wmText: settings.wmText, wmColor: settings.wmColor, wmOpacity: settings.wmOpacity,
+          wmSize: settings.wmSize, wmPos: settings.wmPos, wmAngle: settings.wmAngle, format: settings.format,
+        }),
+        applyData: (d) => {
+          Object.assign(settings, d);
+          saveSettings();
+          $("#wm-text").value = settings.wmText || "";
+          paintStats();
+          renderControls();
+          paintLivePreview();
+        },
+      });
       renderAll();
       setStatus("Ready. Open images to apply watermarks, filters & rounded corners.");
     },

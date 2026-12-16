@@ -481,6 +481,21 @@
         MF.pickSendTarget("image", done);
       });
       MF.dropZone($("#c-drop"), addFiles);
+      const pSlot = el("div");
+      const cPanel = $('.page[data-page="compressor"] .tool-body > .panel.glass');
+      if (cPanel) cPanel.prepend(pSlot);
+      MF.renderPresetBar(pSlot, {
+        scope: "compressor",
+        getData: () => ({ kb: settings.kb, format: settings.format, sound: settings.sound }),
+        applyData: (d) => {
+          Object.assign(settings, d);
+          save();
+          $("#c-kb").value = settings.kb;
+          $("#c-sound").checked = !!settings.sound;
+          paintPresets();
+          paintFormats();
+        },
+      });
       refresh();
     },
     onKey(e) {

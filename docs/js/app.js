@@ -16,7 +16,12 @@
     for (const [k, v] of Object.entries(attrs || {})) {
       if (v == null || v === false) continue;
       if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
-      else if (k === "style" && typeof v === "object") Object.assign(node.style, v);
+      else if (k === "style" && typeof v === "object") {
+        for (const [sk, sv] of Object.entries(v)) {
+          if (sk.startsWith("--")) node.style.setProperty(sk, sv);
+          else node.style[sk] = sv;
+        }
+      }
       else if (k === "text") node.textContent = v;
       else node.setAttribute(k, v === true ? "" : v);
     }
@@ -66,8 +71,15 @@
   };
 
   /* -------------------------------------------------------------- modal */
-  MF.modal = function (title, content) {
-    const close = () => { wrap.remove(); document.removeEventListener("keydown", onKey, true); };
+  MF.modal = function (title, content, onClose) {
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      wrap.remove();
+      document.removeEventListener("keydown", onKey, true);
+      if (typeof onClose === "function") onClose();
+    };
     const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
     const box = MF.el("div", { class: "box glass" }, [
       MF.el("div", { class: "row", style: { marginBottom: "10px" } }, [
@@ -104,10 +116,9 @@
     return t;
   })();
 
-  function crc32(bytes) {
-    let c = 0xffffffff;
+  function crc32Update(c, bytes) {
     for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
-    return (c ^ 0xffffffff) >>> 0;
+    return c >>> 0;
   }
 
   function dedupeZipEntries(items) {
@@ -132,6 +143,7 @@
     const now = new Date();
     const dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | ((now.getSeconds() >> 1) & 31);
     const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+    const SLICE_BYTES = 8 * 1024 * 1024;
 
     let offset = 0;
     const entries = [];
@@ -139,17 +151,31 @@
     for (let i = 0; i < list.length; i++) {
       const { name, blob } = list[i];
       if (onProgress) onProgress(i + 1, list.length, name);
-      const data = new Uint8Array(await blob.arrayBuffer());
-      const crc = crc32(data);
-      const size = data.length;
+      const size = blob.size || 0;
       const nameBytes = enc.encode(name);
-      const needZip64 = size >= 0xffffffff || offset >= 0xffffffff;
-      const extraLen = needZip64 ? 16 : 0;
+
+      let crcState = 0xffffffff;
+      let singleChunk = null;
+      if (size <= SLICE_BYTES) {
+        singleChunk = new Uint8Array(await blob.arrayBuffer());
+        crcState = crc32Update(crcState, singleChunk);
+      } else {
+        for (let pos = 0; pos < size; pos += SLICE_BYTES) {
+          const sliceBytes = new Uint8Array(await blob.slice(pos, Math.min(size, pos + SLICE_BYTES)).arrayBuffer());
+          crcState = crc32Update(crcState, sliceBytes);
+        }
+      }
+      const crc = (crcState ^ 0xffffffff) >>> 0;
+
+      // In PKZIP Local File Header, ZIP64 extra field (tag 0x0001 + 2-byte len + two 8-byte sizes = 20 bytes)
+      // is only needed when uncompressed/compressed size >= 4 GiB - 1 (offsets live in Central Directory).
+      const needLfhZip64 = size >= 0xffffffff;
+      const extraLen = needLfhZip64 ? 20 : 0;
 
       const lfh = new Uint8Array(30 + nameBytes.length + extraLen);
       const lv = new DataView(lfh.buffer);
       lv.setUint32(0, 0x04034b50, true);
-      lv.setUint16(4, needZip64 ? 45 : 20, true);
+      lv.setUint16(4, needLfhZip64 ? 45 : 20, true);
       lv.setUint16(6, 0x0800, true); // UTF-8 filename
       lv.setUint16(8, 0, true);      // STORE
       lv.setUint16(10, dosTime, true);
@@ -160,7 +186,7 @@
       lv.setUint16(26, nameBytes.length, true);
       lv.setUint16(28, extraLen, true);
       lfh.set(nameBytes, 30);
-      if (needZip64) {
+      if (needLfhZip64) {
         const ep = 30 + nameBytes.length;
         lv.setUint16(ep, 0x0001, true);
         lv.setUint16(ep + 2, 16, true);
@@ -169,9 +195,18 @@
       }
 
       await writeChunk(lfh);
-      await writeChunk(data);
+      if (singleChunk) {
+        await writeChunk(singleChunk);
+        singleChunk = null;
+      } else {
+        for (let pos = 0; pos < size; pos += SLICE_BYTES) {
+          const sliceBytes = new Uint8Array(await blob.slice(pos, Math.min(size, pos + SLICE_BYTES)).arrayBuffer());
+          await writeChunk(sliceBytes);
+        }
+      }
       entries.push({ nameBytes, crc, size, offset });
       offset += lfh.length + size;
+      if ((i & 31) === 31) await new Promise((r) => setTimeout(r, 0));
     }
 
     const cdStart = offset;
@@ -300,8 +335,17 @@
     const canStream = typeof window.showSaveFilePicker === "function";
 
     const choice = await new Promise((resolve) => {
+      let settled = false;
       let close = null;
-      const pick = (c) => { if (close) close(); resolve(c); };
+      const settle = (c) => {
+        if (settled) return;
+        settled = true;
+        resolve(c);
+      };
+      const pick = (c) => {
+        settle(c);
+        if (close) close();
+      };
       const body = MF.el("div", {}, [
         MF.el("p", { style: { margin: "0 0 10px", color: "var(--text-2)" } },
           `You have ${valid.length} files (${MF.formatSize(totalBytes)} total). Browsers crash if a single ~2 GB ZIP Blob is built in RAM, so choose a safe export mode:`),
@@ -316,7 +360,7 @@
       function elBtnCancel() {
         return MF.el("button", { class: "btn ghost", type: "button", onclick: () => pick("cancel") }, "Cancel");
       }
-      close = MF.modal("Large Batch ZIP Export", body);
+      close = MF.modal("Large Batch ZIP Export", body, () => settle("cancel"));
     });
 
     if (choice === "cancel") {
@@ -339,10 +383,39 @@
         throw err;
       }
       const writable = await handle.createWritable();
+      // Buffer small headers/files up to 4 MB per write call to prevent FileSystem IPC overload on >4 GB exports
+      const WRITE_BUF_LIMIT = 4 * 1024 * 1024;
+      let bufParts = [];
+      let bufLen = 0;
+      const flushWrites = async () => {
+        if (!bufLen) return;
+        if (bufParts.length === 1) {
+          await writable.write(bufParts[0]);
+        } else {
+          const merged = new Uint8Array(bufLen);
+          let off = 0;
+          for (const p of bufParts) { merged.set(p, off); off += p.length; }
+          await writable.write(merged);
+        }
+        bufParts = [];
+        bufLen = 0;
+      };
+      const writeBuffered = async (chunk) => {
+        if (!chunk || !chunk.length) return;
+        if (chunk.length >= WRITE_BUF_LIMIT) {
+          await flushWrites();
+          await writable.write(chunk);
+          return;
+        }
+        bufParts.push(chunk);
+        bufLen += chunk.length;
+        if (bufLen >= WRITE_BUF_LIMIT) await flushWrites();
+      };
       try {
-        const res = await MF._streamZipToSink(valid, (chunk) => writable.write(chunk), (i, n) => {
+        const res = await MF._streamZipToSink(valid, writeBuffered, (i, n) => {
           if (i === 1 || i === n || i % 10 === 0) setStat(`Streaming ZIP to disk… (${i}/${n})`);
         });
+        await flushWrites();
         await writable.close();
         return { mode: "stream", count: res.count, parts: 1, size: res.bytes };
       } catch (err) {
@@ -524,6 +597,7 @@
       try { localStorage.removeItem("mf-theme"); } catch (e) {}
     }
     paintThemeUI();
+    paintAccentUI();
   }
   function paintThemeUI() {
     const choice = savedThemeChoice();
@@ -545,7 +619,97 @@
       MF.toast(`Theme set to ${c.textContent}.`, "ok");
     });
   }
+
+  /* -------------------------------------------------------------- Liquid Glass accent customizer */
+  const ACCENT_PRESETS = [
+    { id: "nebula", label: "Cyan Nebula", dark: ["#38BDF8", "#A855F7"], light: ["#0284C7", "#4F46E5"] },
+    { id: "rose", label: "Rose Neon", dark: ["#FB7185", "#EC4899"], light: ["#E11D48", "#DB2777"] },
+    { id: "emerald", label: "Emerald", dark: ["#34D399", "#06B6D4"], light: ["#059669", "#0891B2"] },
+    { id: "amber", label: "Solar Gold", dark: ["#FBBF24", "#F97316"], light: ["#D97706", "#EA580C"] },
+    { id: "violet", label: "Royal Violet", dark: ["#A78BFA", "#38BDF8"], light: ["#7C3AED", "#2563EB"] },
+    { id: "mint", label: "Mint Cyber", dark: ["#22D3EE", "#34D399"], light: ["#0891B2", "#059669"] },
+  ];
+
+  function hexLuminance(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
+    if (!m) return 0.5;
+    const n = parseInt(m[1], 16);
+    const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  function loadAccentChoice() {
+    try {
+      const raw = localStorage.getItem("mf-accent");
+      if (!raw) return { id: "nebula" };
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.id === "custom" && /^#[0-9a-f]{6}$/i.test(parsed.c1)) {
+        return { id: "custom", c1: parsed.c1.toUpperCase(), c2: /^#[0-9a-f]{6}$/i.test(parsed.c2) ? parsed.c2.toUpperCase() : "#A855F7" };
+      }
+      if (parsed && ACCENT_PRESETS.some((p) => p.id === parsed.id)) return { id: parsed.id };
+    } catch (e) {}
+    return { id: "nebula" };
+  }
+
+  function resolveAccentPair(choice) {
+    if (choice.id === "custom") return [choice.c1, choice.c2 || "#A855F7"];
+    const p = ACCENT_PRESETS.find((x) => x.id === choice.id) || ACCENT_PRESETS[0];
+    return effectiveTheme() === "light" ? p.light : p.dark;
+  }
+
+  function paintAccentUI() {
+    const choice = loadAccentChoice();
+    const [c1, c2] = resolveAccentPair(choice);
+    const root = document.documentElement.style;
+    if (choice.id === "nebula") {
+      root.removeProperty("--accent");
+      root.removeProperty("--accent-2");
+      root.removeProperty("--cyan");
+      root.removeProperty("--info");
+      root.removeProperty("--on-cyan");
+    } else {
+      root.setProperty("--accent", c1);
+      root.setProperty("--accent-2", c2);
+      root.setProperty("--cyan", c1);
+      root.setProperty("--info", c1);
+      root.setProperty("--on-cyan", hexLuminance(c1) > 0.36 ? "#04131E" : "#FFFFFF");
+    }
+    const light = effectiveTheme() === "light";
+    for (const btn of $$("#st-accents .accent-pill")) {
+      const p = ACCENT_PRESETS.find((x) => x.id === btn.dataset.accentId);
+      if (p) {
+        const pair = light ? p.light : p.dark;
+        btn.style.setProperty("--sw-1", pair[0]);
+        btn.style.setProperty("--sw-2", pair[1]);
+      }
+      const isOn = btn.dataset.accentId === choice.id;
+      btn.classList.toggle("on", isOn);
+      btn.setAttribute("aria-pressed", String(isOn));
+    }
+    const customRow = $(".accent-custom-row");
+    if (customRow) customRow.classList.toggle("on", choice.id === "custom");
+    const p1 = $("#st-accent-c1"), p2 = $("#st-accent-c2"), hexLbl = $("#st-accent-hex");
+    if (p1) p1.value = c1;
+    if (p2) p2.value = c2;
+    if (hexLbl) hexLbl.textContent = `${c1} · ${c2}`;
+    window.dispatchEvent(new CustomEvent("mf-accent-change", { detail: { id: choice.id, c1, c2 } }));
+  }
+
+  function applyAccentChoice(choice) {
+    try {
+      if (!choice || choice.id === "nebula") localStorage.removeItem("mf-accent");
+      else localStorage.setItem("mf-accent", JSON.stringify(choice));
+    } catch (e) {}
+    paintAccentUI();
+  }
+
+  MF.getAccentColors = () => resolveAccentPair(loadAccentChoice());
+
   paintThemeUI();
+  paintAccentUI();
 
   function initMotionPref() {
     const toggle = $("#st-anim-toggle");
@@ -566,7 +730,9 @@
   /* -------------------------------------------------------------- tool order customizer */
   const TOOL_META = {
     compressor: { name: "Image Compressor", desc: "Shrink images to a target KB size", icon: "#i-image", color: "var(--c-compressor)", kind: "image" },
-    "image-resizer": { name: "Image Resizer", desc: "Passport, exam forms, social & custom pixel sizes", icon: "#i-resize", color: "var(--c-resizer)", kind: "image" },
+    "image-resizer": { name: "Image Resizer", desc: "SSC, UPSC, Bank, PAN, Passport & custom KB forms", icon: "#i-resize", color: "var(--c-resizer)", kind: "image" },
+    "passport-sheet": { name: "Passport A4 Sheet", desc: "Print 6–30 passport photos on A4 / 4×6 PDF or PNG", icon: "#i-grid", color: "var(--c-passportsheet)", kind: "image" },
+    "bg-remover": { name: "AI BG Remover", desc: "Remove backgrounds with AI or solid key, swap colors", icon: "#i-bgremove", color: "var(--c-bgremove)", kind: "image" },
     pdf: { name: "PDF Tools", desc: "Merge, rotate, reorder, delete and split PDFs", icon: "#i-pdf", color: "var(--c-pdf)", kind: "pdf" },
     "pdf-to-image": { name: "PDF to Image", desc: "Convert PDF pages to JPG or PNG", icon: "#i-pdf2img", color: "var(--c-pdf2img)", kind: "pdf" },
     "extract-images": { name: "Extract Images", desc: "Pull embedded photos & graphics out of PDFs", icon: "#i-extract", color: "var(--c-extract)", kind: "pdf" },
@@ -574,9 +740,180 @@
     "compress-pdf": { name: "Compress PDF", desc: "Reduce PDF file size locally", icon: "#i-compress-pdf", color: "var(--c-pdfcompress)", kind: "pdf" },
     "sign-pdf": { name: "Sign & Stamp PDF", desc: "Draw, type, or upload signatures & stamps", icon: "#i-sign", color: "var(--c-signpdf)", kind: "pdf" },
     "pdf-watermark": { name: "PDF Page # & Stamp", desc: "Add Page Numbers & diagonal text watermarks to PDFs", icon: "#i-stamp-pdf", color: "var(--c-pdfstamp)", kind: "pdf" },
-    "image-converter": { name: "Image Converter", desc: "Convert between JPG, PNG, WEBP, BMP & ICO", icon: "#i-convert", color: "var(--c-imgconvert)", kind: "image" },
+    "pdf-security": { name: "PDF Password Lock", desc: "AES-256 protect PDFs or unlock password PDFs", icon: "#i-lock", color: "var(--c-pdfsec)", kind: "pdf" },
+    "pdf-text": { name: "PDF Text & OCR", desc: "Extract digital text or OCR scanned PDFs (Eng/Hin)", icon: "#i-text", color: "var(--c-pdftext)", kind: "pdf" },
+    "privacy-cleaner": { name: "Privacy Cleaner", desc: "Strip EXIF, GPS location, camera & PDF metadata", icon: "#i-shield", color: "var(--c-privacy)", kind: "image", kinds: ["image", "pdf"] },
+    "image-converter": { name: "Image Converter", desc: "Convert HEIC, JPG, PNG, WEBP, BMP, SVG & ICO", icon: "#i-convert", color: "var(--c-imgconvert)", kind: "image" },
+    "video-studio": { name: "Reels Video Studio", desc: "Compress MP4, 9:16 Reels crop, Video → GIF / MP3", icon: "#i-video", color: "var(--c-videostudio)", kind: "video" },
     watermark: { name: "Watermark Studio", desc: "Text/logo watermarks, scan filters & corners", icon: "#i-studio", color: "var(--c-studio)", kind: "image" },
     crop: { name: "Image Crop", desc: "Crop images one by one with preset ratios", icon: "#i-crop", color: "var(--c-cropper)", kind: "image" },
+  };
+
+  /* -------------------------------------------------------------- saved custom presets */
+  const presetListeners = new Set();
+  function readAllPresets() {
+    const raw = MF.store.get("presets", {});
+    return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  }
+  function notifyPresetListeners() {
+    for (const fn of presetListeners) { try { fn(); } catch (e) {} }
+    updateSettingsPresetsSummary();
+  }
+  function updateSettingsPresetsSummary() {
+    const elSum = $("#st-presets-summary");
+    if (!elSum) return;
+    const all = readAllPresets();
+    const scopes = Object.keys(all).filter((k) => Array.isArray(all[k]) && all[k].length);
+    const total = scopes.reduce((s, k) => s + all[k].length, 0);
+    elSum.textContent = total
+      ? `${total} saved custom preset${total === 1 ? "" : "s"} across ${scopes.length} tool${scopes.length === 1 ? "" : "s"}.`
+      : "No saved custom presets yet. Save presets directly inside any tool!";
+  }
+
+  MF.presets = {
+    list(scope) {
+      const all = readAllPresets();
+      return Array.isArray(all[scope]) ? all[scope] : [];
+    },
+    save(scope, name, data) {
+      const cleanName = String(name || "").trim().slice(0, 32);
+      if (!cleanName) return null;
+      const all = readAllPresets();
+      const arr = Array.isArray(all[scope]) ? all[scope].slice() : [];
+      const existing = arr.find((p) => p.name.toLowerCase() === cleanName.toLowerCase());
+      const item = { id: existing ? existing.id : ("p_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)), name: cleanName, data, ts: Date.now() };
+      if (existing) arr[arr.indexOf(existing)] = item;
+      else arr.unshift(item);
+      all[scope] = arr.slice(0, 20);
+      MF.store.set("presets", all);
+      notifyPresetListeners();
+      return item;
+    },
+    remove(scope, id) {
+      const all = readAllPresets();
+      if (!Array.isArray(all[scope])) return;
+      all[scope] = all[scope].filter((p) => p.id !== id);
+      MF.store.set("presets", all);
+      notifyPresetListeners();
+    },
+    exportAll() {
+      return JSON.stringify({ app: "MAKFAST", version: 1, presets: readAllPresets() }, null, 2);
+    },
+    importJson(rawText) {
+      const parsed = JSON.parse(rawText);
+      const src = parsed && parsed.presets && typeof parsed.presets === "object" ? parsed.presets : parsed;
+      if (!src || typeof src !== "object" || Array.isArray(src)) throw new Error("Invalid preset JSON file.");
+      const all = readAllPresets();
+      let count = 0;
+      for (const [scope, list] of Object.entries(src)) {
+        if (!Array.isArray(list)) continue;
+        const cur = Array.isArray(all[scope]) ? all[scope].slice() : [];
+        for (const item of list) {
+          if (!item || !item.name || !item.data) continue;
+          const cleanName = String(item.name).trim().slice(0, 32);
+          if (!cleanName) continue;
+          const idx = cur.findIndex((p) => p.name.toLowerCase() === cleanName.toLowerCase());
+          const entry = { id: item.id || ("p_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)), name: cleanName, data: item.data, ts: Date.now() };
+          if (idx >= 0) cur[idx] = entry;
+          else cur.push(entry);
+          count++;
+        }
+        all[scope] = cur.slice(0, 20);
+      }
+      if (!count) throw new Error("No valid presets found in that JSON file.");
+      MF.store.set("presets", all);
+      notifyPresetListeners();
+      return count;
+    },
+    clearAll() {
+      MF.store.set("presets", {});
+      notifyPresetListeners();
+    },
+  };
+
+  /** Renders a compact Saved Presets bar inside a tool's left control panel. */
+  MF.renderPresetBar = function (host, { scope, getData, applyData, title = "Saved Presets" }) {
+    if (!host) return { refresh() {} };
+    let activeId = null;
+
+    const openSaveModal = () => {
+      const input = MF.el("input", { class: "field", type: "text", maxlength: "32", placeholder: "e.g. Exam Form 50KB or Office Watermark" });
+      let close = null;
+      const submit = () => {
+        const name = input.value.trim();
+        if (!name) { MF.toast("Enter a preset name first.", "err"); input.focus(); return; }
+        const saved = MF.presets.save(scope, name, getData());
+        if (saved) activeId = saved.id;
+        if (close) close();
+        paint();
+        MF.toast(`Preset "${name}" saved.`, "ok");
+      };
+      const wrap = MF.el("div", {}, [
+        MF.el("p", { class: "hint", style: { margin: "0 0 10px" } }, "Save the current tool settings as a 1-click preset on this device."),
+        input,
+        MF.el("div", { class: "row", style: { justifyContent: "flex-end", marginTop: "12px" } }, [
+          MF.el("button", { class: "btn ghost", type: "button", onclick: () => close && close() }, "Cancel"),
+          MF.el("button", { class: "btn primary", type: "button", onclick: submit }, "Save Preset"),
+        ]),
+      ]);
+      input.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
+      close = MF.modal(`Save ${title}`, wrap);
+      setTimeout(() => input.focus(), 20);
+    };
+
+    const paint = () => {
+      const list = MF.presets.list(scope);
+      const chips = list.length
+        ? list.map((p) => MF.el("div", {
+            class: "preset-chip" + (p.id === activeId ? " on" : ""),
+            role: "button",
+            tabindex: "0",
+            title: `Apply preset: ${p.name}`,
+            onclick: () => {
+              activeId = p.id;
+              applyData(Object.assign({}, p.data));
+              paint();
+              MF.toast(`Applied preset "${p.name}".`, "ok");
+            },
+            onkeydown: (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                activeId = p.id;
+                applyData(Object.assign({}, p.data));
+                paint();
+                MF.toast(`Applied preset "${p.name}".`, "ok");
+              }
+            },
+          }, [
+            MF.el("span", {}, p.name),
+            MF.el("button", {
+              class: "preset-del",
+              type: "button",
+              title: `Delete ${p.name}`,
+              "aria-label": `Delete preset ${p.name}`,
+              onclick: (e) => {
+                e.stopPropagation();
+                if (activeId === p.id) activeId = null;
+                MF.presets.remove(scope, p.id);
+                MF.toast(`Removed preset "${p.name}".`, "info");
+              },
+            }, "×"),
+          ]))
+        : [MF.el("span", { class: "hint", style: { margin: "0" } }, "No saved presets yet. Click + Save to store your current setup.")];
+
+      host.className = "preset-bar";
+      host.replaceChildren(
+        MF.el("div", { class: "preset-head" }, [
+          MF.el("span", { class: "label" }, title),
+          MF.el("button", { class: "btn small", type: "button", style: { minHeight: "26px", padding: "3px 10px", fontSize: "11px" }, onclick: openSaveModal }, "+ Save"),
+        ]),
+        MF.el("div", { class: "preset-chips" }, chips),
+      );
+    };
+
+    presetListeners.add(paint);
+    paint();
+    return { refresh: paint };
   };
 
   /* -------------------------------------------------------------- stats, handoff & split compare */
@@ -642,7 +979,11 @@
   MF.pickSendTarget = function (kind, items, verb = "Sent") {
     const files = toFileList(items);
     if (!files.length) { MF.toast("No ready files yet — process or convert first.", "info"); return; }
-    const targets = toolOrder.filter((id) => id !== current && TOOL_META[id]?.kind === kind && receivers[id]);
+    const targets = toolOrder.filter((id) => {
+      if (id === current || !receivers[id]) return false;
+      const meta = TOOL_META[id];
+      return meta && (meta.kinds ? meta.kinds.includes(kind) : meta.kind === kind);
+    });
     let close = null;
     const grid = MF.el("div", { class: "send-grid" }, targets.map((id) => {
       const meta = TOOL_META[id];
@@ -676,8 +1017,19 @@
   function routeIncomingFiles(files, verb) {
     const imgs = files.filter(MF.isImage);
     const pdfs = files.filter(MF.isPdf);
+    const heics = files.filter((f) => /^image\/hei[cf]$/i.test(f.type) || /\.(heic|heif)$/i.test(f.name));
+    if (heics.length) {
+      MF.sendTo("image-converter", heics, verb);
+      return;
+    }
     const rec = receivers[current];
     if (rec) {
+      if (rec.accept === "both" && (imgs.length || pdfs.length)) {
+        const both = files.filter((f) => MF.isImage(f) || MF.isPdf(f));
+        rec.receive(both);
+        MF.toast(`${verb} ${both.length} file${both.length === 1 ? "" : "s"} into ${TOOL_META[current]?.name || current}.`, "ok");
+        return;
+      }
       if (rec.accept === "image" && imgs.length) {
         rec.receive(imgs);
         MF.toast(`${verb} ${imgs.length} image${imgs.length === 1 ? "" : "s"} into ${TOOL_META[current]?.name || current}.`, "ok");
@@ -906,8 +1258,81 @@
     host.replaceChildren(...rows);
   }
 
+  function initAccentControls() {
+    const host = $("#st-accents");
+    if (host) {
+      host.replaceChildren(...ACCENT_PRESETS.map((p) => {
+        const pair = effectiveTheme() === "light" ? p.light : p.dark;
+        return MF.el("button", {
+          class: "accent-pill",
+          type: "button",
+          "data-accent-id": p.id,
+          style: { "--sw-1": pair[0], "--sw-2": pair[1] },
+          onclick: () => {
+            applyAccentChoice({ id: p.id });
+            MF.toast(`Liquid Glass glow: ${p.label}.`, "ok");
+          },
+        }, [
+          MF.el("span", { class: "accent-orb" }),
+          MF.el("span", {}, p.label),
+        ]);
+      }));
+    }
+    const p1 = $("#st-accent-c1"), p2 = $("#st-accent-c2"), resetBtn = $("#st-accent-reset");
+    const onCustomPick = () => {
+      if (!p1 || !p2) return;
+      applyAccentChoice({ id: "custom", c1: p1.value.toUpperCase(), c2: p2.value.toUpperCase() });
+    };
+    if (p1) p1.addEventListener("input", onCustomPick);
+    if (p2) p2.addEventListener("input", onCustomPick);
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        applyAccentChoice({ id: "nebula" });
+        MF.toast("Liquid Glass accent reset to Cyan Nebula.", "info");
+      });
+    }
+    paintAccentUI();
+  }
+
+  function initPresetsBackupControls() {
+    updateSettingsPresetsSummary();
+    const expBtn = $("#st-export-presets");
+    const impBtn = $("#st-import-presets");
+    const clrBtn = $("#st-clear-presets");
+    if (expBtn) {
+      expBtn.addEventListener("click", () => {
+        const all = readAllPresets();
+        const total = Object.values(all).reduce((s, a) => s + (Array.isArray(a) ? a.length : 0), 0);
+        if (!total) { MF.toast("No custom presets to export yet.", "info"); return; }
+        const blob = new Blob([MF.presets.exportAll()], { type: "application/json" });
+        MF.download(blob, "makfast-presets.json");
+        MF.toast(`Exported ${total} saved preset${total === 1 ? "" : "s"}.`, "ok");
+      });
+    }
+    if (impBtn) {
+      impBtn.addEventListener("click", async () => {
+        const files = await MF.pickFiles({ accept: ".json,application/json", multiple: false });
+        if (!files.length) return;
+        try {
+          const count = MF.presets.importJson(await files[0].text());
+          MF.toast(`Imported ${count} preset${count === 1 ? "" : "s"}.`, "ok");
+        } catch (err) {
+          MF.toast(err.message || "Could not import presets JSON.", "err");
+        }
+      });
+    }
+    if (clrBtn) {
+      clrBtn.addEventListener("click", () => {
+        MF.presets.clearAll();
+        MF.toast("All saved presets cleared.", "info");
+      });
+    }
+  }
+
   function initSettingsControls() {
     initMotionPref();
+    initAccentControls();
+    initPresetsBackupControls();
     const btnReset = $("#st-reset-order");
     if (btnReset) {
       btnReset.addEventListener("click", () => {
@@ -951,7 +1376,9 @@
     const names = {
       home: "MAKFAST: File Workspace",
       compressor: "Image Compressor · MAKFAST",
-      "image-resizer": "Image Resizer & Forms · MAKFAST",
+      "image-resizer": "Image Resizer & Exam Forms · MAKFAST",
+      "passport-sheet": "Passport A4 Photo Sheet · MAKFAST",
+      "bg-remover": "AI Background Remover · MAKFAST",
       pdf: "PDF Tools · MAKFAST",
       "pdf-to-image": "PDF to Image · MAKFAST",
       "extract-images": "Extract PDF Images · MAKFAST",
@@ -959,7 +1386,11 @@
       "compress-pdf": "Compress PDF · MAKFAST",
       "sign-pdf": "Sign & Stamp PDF · MAKFAST",
       "pdf-watermark": "PDF Page # & Stamp · MAKFAST",
-      "image-converter": "Image Converter · MAKFAST",
+      "pdf-security": "PDF Password Lock & Unlock · MAKFAST",
+      "pdf-text": "PDF Text Extractor & OCR · MAKFAST",
+      "privacy-cleaner": "Privacy Metadata Cleaner · MAKFAST",
+      "image-converter": "Image & HEIC Converter · MAKFAST",
+      "video-studio": "Reels Video Studio · MAKFAST",
       watermark: "Watermark & Filters Studio · MAKFAST",
       crop: "Image Crop · MAKFAST",
       settings: "Settings · MAKFAST",
@@ -1012,6 +1443,14 @@
       { id: "settings", label: "Settings & Custom Order", sub: "Theme, motion, menu ordering", badge: "", color: "var(--accent)", run: () => { location.hash = "#/settings"; } },
       { id: "theme-dark", label: "Switch to Dark Mode", sub: "Theme preference", badge: "", color: "var(--cyan)", run: () => { applyThemeChoice("dark"); MF.toast("Theme set to Dark Mode.", "ok"); } },
       { id: "theme-light", label: "Switch to Light Mode", sub: "Theme preference", badge: "", color: "var(--warning)", run: () => { applyThemeChoice("light"); MF.toast("Theme set to Light Mode.", "ok"); } },
+      ...ACCENT_PRESETS.map((p) => ({
+        id: "accent-" + p.id,
+        label: `Accent Color: ${p.label}`,
+        sub: "Liquid Glass glow customizer",
+        badge: "Glow",
+        color: effectiveTheme() === "light" ? p.light[0] : p.dark[0],
+        run: () => { applyAccentChoice({ id: p.id }); MF.toast(`Liquid Glass glow: ${p.label}.`, "ok"); },
+      })),
       ...(deferredInstall ? [{ id: "install", label: "Install MAKFAST App", sub: "Save as desktop / offline app", badge: "PWA", color: "var(--success)", run: triggerInstall }] : []),
     ];
 
