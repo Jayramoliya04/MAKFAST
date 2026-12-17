@@ -747,6 +747,7 @@
     "image-converter": { name: "Image Converter", desc: "Convert HEIC, JPG, PNG, WEBP, BMP, SVG & ICO", icon: "#i-convert", color: "var(--c-imgconvert)", kind: "image" },
     "video-studio": { name: "Reels Video Studio", desc: "Compress MP4, 9:16 Reels crop, Video → GIF / MP3", icon: "#i-video", color: "var(--c-videostudio)", kind: "video" },
     "zip-compressor": { name: "ZIP Compressor (25GB)", desc: "Shrink ZIP files up to 25 GB via streaming DEFLATE, photo shrink or split", icon: "#i-zip", color: "var(--c-zipcompress)", kind: "archive" },
+    "qr-generator": { name: "QR Code Studio", desc: "UPI payment, Link, WiFi & WhatsApp QRs with custom logo", icon: "#i-qr", color: "var(--c-qr)", kind: "image" },
     watermark: { name: "Watermark Studio", desc: "Text/logo watermarks, scan filters & corners", icon: "#i-studio", color: "var(--c-studio)", kind: "image" },
     crop: { name: "Image Crop", desc: "Crop images one by one with preset ratios", icon: "#i-crop", color: "var(--c-cropper)", kind: "image" },
   };
@@ -1404,6 +1405,7 @@
       "image-converter": "Image & HEIC Converter · MAKFAST",
       "video-studio": "Reels Video Studio · MAKFAST",
       "zip-compressor": "25GB ZIP Compressor · MAKFAST",
+      "qr-generator": "QR Code Studio (UPI · WiFi · Logo) · MAKFAST",
       watermark: "Watermark & Filters Studio · MAKFAST",
       crop: "Image Crop · MAKFAST",
       settings: "Settings · MAKFAST",
@@ -1527,10 +1529,74 @@
     if (t?.onKey && !document.querySelector(".modal")) t.onKey(e);
   });
 
-  /* -------------------------------------------------------------- offline */
+  /* -------------------------------------------------------------- offline & Web Share Target */
+  function readAndClearShareBatch() {
+    if (!("indexedDB" in window)) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open("makfast-share", 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains("pending")) db.createObjectStore("pending");
+        };
+        req.onerror = () => resolve(null);
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction("pending", "readwrite");
+          const store = tx.objectStore("pending");
+          const getReq = store.get("batch");
+          getReq.onsuccess = () => {
+            const payload = getReq.result || null;
+            if (payload) store.delete("batch");
+            tx.oncomplete = () => { db.close(); resolve(payload); };
+            tx.onerror = () => { db.close(); resolve(payload); };
+          };
+          getReq.onerror = () => { db.close(); resolve(null); };
+        };
+      } catch (e) { resolve(null); }
+    });
+  }
+
+  async function consumeSharedBatch() {
+    const params = new URLSearchParams(location.search);
+    const hadSharedParam = params.has("shared") || params.has("share-target");
+    if (hadSharedParam) {
+      params.delete("shared");
+      params.delete("share-target");
+      const qs = params.toString();
+      history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+    }
+
+    const batch = await readAndClearShareBatch();
+    if (!batch) return;
+    const files = (batch.files || [])
+      .filter((f) => f && typeof f.arrayBuffer === "function")
+      .map((f, idx) => (f instanceof File ? f : new File([f], f.name || `shared_${idx + 1}`, { type: f.type || "application/octet-stream" })));
+    if (files.length) {
+      routeIncomingFiles(files, "Shared");
+    } else if (batch.text || batch.url || batch.title) {
+      const msg = [batch.title, batch.text, batch.url].filter(Boolean).join(" · ");
+      MF.toast(`Shared to MAKFAST: ${msg.slice(0, 90)}`, "info");
+    }
+  }
+
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("sw.js").catch((err) => console.warn("SW registration failed:", err));
+    });
+    navigator.serviceWorker.addEventListener("message", (e) => {
+      if (e.data && e.data.type === "mf-shared-ready") consumeSharedBatch();
+    });
+  }
+
+  if ("launchQueue" in window && typeof window.launchQueue.setConsumer === "function") {
+    window.launchQueue.setConsumer(async (launchParams) => {
+      if (!launchParams || !launchParams.files || !launchParams.files.length) return;
+      const files = [];
+      for (const handle of launchParams.files) {
+        try { files.push(await handle.getFile()); } catch (e) {}
+      }
+      if (files.length) routeIncomingFiles(files, "Opened");
     });
   }
 
@@ -1543,7 +1609,8 @@
     const video = $("#intro-video");
     const skipBtn = $("#intro-skip");
 
-    const reduce = document.documentElement.dataset.motion === "off" ||
+    const isSharedLaunch = location.search.indexOf("shared=1") !== -1;
+    const reduce = isSharedLaunch || document.documentElement.dataset.motion === "off" ||
       (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     if (reduce) {
       document.documentElement.classList.remove("intro-active");
@@ -1621,5 +1688,6 @@
       });
     }
     route();
+    consumeSharedBatch();
   });
 })();

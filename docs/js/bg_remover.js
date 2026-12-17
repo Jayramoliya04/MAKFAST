@@ -56,7 +56,7 @@
   /* ---------------------------------------------------------------- AI & offline segmentation */
   async function loadTransformers() {
     if (!tfPromise) {
-      tfPromise = import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3/+esm").then((mod) => {
+      tfPromise = import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/+esm").then((mod) => {
         if (mod.env) {
           mod.env.allowLocalModels = false;
           mod.env.useBrowserCache = true;

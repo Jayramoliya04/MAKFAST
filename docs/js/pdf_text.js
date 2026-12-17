@@ -177,7 +177,7 @@
     if (!tessLoader) {
       tessLoader = new Promise((resolve, reject) => {
         const s = document.createElement("script");
-        s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+        s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
         s.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error("Tesseract OCR failed to load."));
         s.onerror = () => { tessLoader = null; reject(new Error("Could not download OCR engine (check internet on first run).")); };
         document.head.appendChild(s);

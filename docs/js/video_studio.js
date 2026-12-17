@@ -76,13 +76,17 @@
     return { ffmpeg: ffmpegInst, fetchFile: fetchFileFn };
   }
 
+  const MAX_VIDEO_BYTES = 400 * 1024 * 1024; // 400 MB hard limit
   function loadVideoFiles(fileList) {
-    if (busy || !fileList || !fileList.length) return;
+    if (busy || !fileList || !fileList.length) return false;
     const file = Array.from(fileList).find((f) => /^video\//i.test(f.type) || /\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(f.name));
-    if (!file) { toast("Please choose a valid video file (MP4, MOV, WEBM, MKV).", "err"); return; }
+    if (!file) { toast("Please choose a valid video file (MP4, MOV, WEBM, MKV).", "err"); return false; }
 
-    if (file.size > 400 * 1024 * 1024) {
-      toast("Heads up: Browser WASM has ~2 GB RAM limits — clips under 350 MB work fastest.", "info");
+    if (file.size > MAX_VIDEO_BYTES) {
+      const msg = `${file.name} (${formatSize(file.size)}) exceeds the 400 MB Video Studio limit — please choose or trim a clip under 400 MB.`;
+      setStatus(msg);
+      toast(msg, "err");
+      return false;
     }
 
     if (srcUrl) URL.revokeObjectURL(srcUrl);
@@ -310,5 +314,5 @@
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "o") { e.preventDefault(); $("#vs-open").click(); }
     },
   });
-  MF.registerReceiver("video-studio", "video", loadVideoFiles);
+  MF.registerReceiver("video-studio", "video", (files) => loadVideoFiles(files));
 })();

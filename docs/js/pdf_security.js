@@ -1,5 +1,7 @@
-/* PDF Password Lock & Unlock: add AES-256 open/owner password protection to PDFs
-   or unlock password-protected PDFs locally in browser. */
+/* PDF Password Lock & Lossless Unlock:
+   - Lock: pinned offline @pdfsmaller/pdf-encrypt@1.2.0 (vendor/pdf-encrypt.umd.js) AES-256
+   - Unlock: pinned offline @neslinesli93/qpdf-wasm@0.3.1 (vendor/qpdf.js + vendor/qpdf.wasm)
+     lossless decryption — preserves selectable/searchable vector text, fonts, and file size. */
 (function () {
   "use strict";
   const { $, el, toast, formatSize } = MF;
@@ -10,15 +12,10 @@
     { id: "lock", label: "Lock PDF (Add Password)" },
     { id: "unlock", label: "Unlock PDF (Remove Password)" },
   ];
-  const UNLOCK_DPI = [
-    { id: 150, label: "150 DPI (Fast)" },
-    { id: 200, label: "200 DPI (Sharp)" },
-  ];
   const DEFAULT_SETTINGS = {
     action: "lock",
     allowPrinting: true,
     allowCopying: true,
-    unlockDpi: 200,
   };
 
   let pdfFile = null;
@@ -30,30 +27,55 @@
   let lastOutName = "";
   let busy = false;
   let encryptMod = null;
+  let qpdfPromise = null;
+  let qpdfErrBuf = [];
 
   const settings = Object.assign({}, DEFAULT_SETTINGS, MF.store.get("pdf_security", {}));
   const saveSettings = () => MF.store.set("pdf_security", settings);
 
-  async function loadEncryptor() {
-    if (encryptMod && typeof encryptMod.encryptPDF === "function") return encryptMod;
-    try {
-      const m = await import("https://cdn.jsdelivr.net/npm/@pdfsmaller/pdf-encrypt@latest/+esm");
-      if (m && typeof m.encryptPDF === "function") {
-        encryptMod = m;
-        return encryptMod;
+  function loadScriptOnce(src, checkReady) {
+    if (checkReady()) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector(`script[data-vendor-src="${src}"]`);
+      if (existing) {
+        existing.addEventListener("load", () => (checkReady() ? resolve() : reject(new Error(`Failed to initialize ${src}`))), { once: true });
+        existing.addEventListener("error", () => reject(new Error(`Could not load ${src}`)), { once: true });
+        return;
       }
-    } catch (e) {}
-    // UMD fallback
-    await new Promise((resolve, reject) => {
-      if (window.PdfEncrypt && typeof window.PdfEncrypt.encryptPDF === "function") return resolve();
       const s = document.createElement("script");
-      s.src = "https://cdn.jsdelivr.net/npm/@pdfsmaller/pdf-encrypt@latest/dist/pdf-encrypt.umd.js";
-      s.onload = () => (window.PdfEncrypt ? resolve() : reject(new Error("PDF encrypt module unavailable.")));
-      s.onerror = () => reject(new Error("Could not load PDF encryption module (check internet)."));
+      s.src = src;
+      s.dataset.vendorSrc = src;
+      s.onload = () => (checkReady() ? resolve() : reject(new Error(`Module unavailable from ${src}`)));
+      s.onerror = () => reject(new Error(`Could not load offline module: ${src}`));
       document.head.appendChild(s);
     });
-    encryptMod = window.PdfEncrypt;
+  }
+
+  async function loadEncryptor() {
+    if (encryptMod && typeof encryptMod.encryptPDF === "function") return encryptMod;
+    await loadScriptOnce("vendor/pdf-encrypt.umd.js", () => {
+      const m = window.PDFEncrypt || window.PdfEncrypt;
+      return m && typeof m.encryptPDF === "function";
+    });
+    encryptMod = window.PDFEncrypt || window.PdfEncrypt;
     return encryptMod;
+  }
+
+  async function loadQpdf() {
+    if (qpdfPromise) return qpdfPromise;
+    qpdfPromise = (async () => {
+      await loadScriptOnce("vendor/qpdf.js", () => typeof window.Module === "function");
+      return window.Module({
+        locateFile: (file) => (file.endsWith(".wasm") ? "vendor/qpdf.wasm" : `vendor/${file}`),
+        noInitialRun: true,
+        print: () => {},
+        printErr: (txt) => { if (txt) qpdfErrBuf.push(String(txt)); },
+      });
+    })().catch((err) => {
+      qpdfPromise = null;
+      throw err;
+    });
+    return qpdfPromise;
   }
 
   async function inspectIncomingPdf(fileList) {
@@ -104,7 +126,7 @@
 
     setStatus(
       pdfEncrypted
-        ? `${pdfName} is password-protected. Enter current password to unlock it.`
+        ? `${pdfName} is password-protected. Enter current password to unlock losslessly.`
         : `${pdfName} loaded (${pageCount} page${pageCount === 1 ? "" : "s"}). Ready to protect or unlock.`
     );
     renderAll();
@@ -122,10 +144,9 @@
       busy = true;
       renderControls();
       $("#psec-bar").style.width = "35%";
-      setStatus("Loading AES-256 PDF encryptor…");
+      setStatus("Loading offline AES-256 PDF encryptor…");
 
       try {
-        // Ensure PDF isn't already encrypted before encrypting
         try {
           await PDFLib.PDFDocument.load(pdfBytes);
         } catch (e) {
@@ -134,7 +155,7 @@
 
         const enc = await loadEncryptor();
         $("#psec-bar").style.width = "70%";
-        setStatus("Encrypting PDF with AES-256 in browser…");
+        setStatus("Encrypting PDF with AES-256 locally…");
 
         const ownerPassword = ($("#psec-owner").value || "").trim() || pass;
         const encryptedBytes = await enc.encryptPDF(pdfBytes, pass, {
@@ -166,67 +187,63 @@
       return;
     }
 
-    // UNLOCK PDF
+    // LOSSLESS UNLOCK PDF via qpdf-wasm (preserves vector text, fonts, and original size!)
     const pwd = $("#psec-unlock-pass").value || "";
     busy = true;
     renderControls();
-    $("#psec-bar").style.width = "10%";
-    setStatus("Unlocking PDF…");
+    $("#psec-bar").style.width = "20%";
+    setStatus("Loading lossless QPDF WASM engine (offline)…");
 
-    let doc = null;
+    let qpdf = null;
     try {
+      qpdf = await loadQpdf();
+      $("#psec-bar").style.width = "60%";
+      setStatus("Decrypting PDF losslessly (preserving selectable text)…");
+
+      qpdfErrBuf = [];
+      try { qpdf.FS.unlink("/in.pdf"); } catch (e) {}
+      try { qpdf.FS.unlink("/out.pdf"); } catch (e) {}
+      qpdf.FS.writeFile("/in.pdf", pdfBytes);
+
+      const args = pwd ? [`--password=${pwd}`, "--decrypt", "/in.pdf", "/out.pdf"] : ["--decrypt", "/in.pdf", "/out.pdf"];
+      let rc = 0;
       try {
-        doc = await pdfjsLib.getDocument({ data: pdfBytes.slice(), password: pwd || undefined, isEvalSupported: false }).promise;
-      } catch (err) {
-        if (err && err.name === "PasswordException") {
+        rc = qpdf.callMain(args);
+      } catch (exitOrErr) {
+        if (exitOrErr && typeof exitOrErr.status === "number") rc = exitOrErr.status;
+        else if (exitOrErr && typeof exitOrErr === "number") rc = exitOrErr;
+        else throw exitOrErr;
+      }
+
+      const errText = qpdfErrBuf.join(" ");
+      let unlockedBytes = null;
+      try { unlockedBytes = qpdf.FS.readFile("/out.pdf"); } catch (e) {}
+
+      if (!unlockedBytes || (rc !== 0 && rc !== 3)) {
+        if (rc === 2 || pdfEncrypted || /invalid password|password/i.test(errText)) {
           throw new Error(pwd ? "Incorrect password. Please try again." : "Enter the PDF password to unlock it.");
         }
-        throw err;
+        throw new Error(errText || `QPDF unlock failed (code ${rc}).`);
       }
 
-      const outDoc = await PDFLib.PDFDocument.create();
-      const scale = (Number(settings.unlockDpi) || 200) / 72;
-      const total = doc.numPages;
-
-      for (let p = 1; p <= total; p++) {
-        $("#psec-bar").style.width = `${Math.round((p / total) * 90)}%`;
-        setStatus(`Rebuilding unlocked page ${p} / ${total}…`);
-        const page = await doc.getPage(p);
-        const origVp = page.getViewport({ scale: 1 });
-        const vp = page.getViewport({ scale });
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.ceil(vp.width));
-        canvas.height = Math.max(1, Math.ceil(vp.height));
-        const ctx = canvas.getContext("2d", { alpha: false });
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        await page.render({ canvasContext: ctx, viewport: vp }).promise;
-
-        const jpgBlob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.92));
-        canvas.width = 0; canvas.height = 0;
-        page.cleanup && page.cleanup();
-
-        const embedded = await outDoc.embedJpg(new Uint8Array(await jpgBlob.arrayBuffer()));
-        const outPage = outDoc.addPage([origVp.width, origVp.height]);
-        outPage.drawImage(embedded, { x: 0, y: 0, width: origVp.width, height: origVp.height });
-      }
-
-      const saved = await outDoc.save();
-      const blob = new Blob([saved], { type: "application/pdf" });
+      const blob = new Blob([unlockedBytes], { type: "application/pdf" });
       lastOutBlob = blob;
       lastOutName = `${MF.stem(pdfName)}_unlocked.pdf`;
       $("#psec-bar").style.width = "100%";
       MF.download(blob, lastOutName);
       MF.stats.record(1, 0);
-      setStatus(`Unlocked & saved ${lastOutName} (${formatSize(blob.size)})`);
-      toast(`Unlocked PDF saved: ${lastOutName}`, "ok");
+      setStatus(`Unlocked losslessly: ${lastOutName} (${formatSize(blob.size)} — text & links intact)`);
+      toast(`Unlocked PDF saved (${formatSize(blob.size)}): ${lastOutName}`, "ok");
     } catch (err) {
-      console.error(err);
+      if (!/password/i.test(err && err.message)) console.error(err);
       $("#psec-bar").style.width = "0%";
       setStatus(err.message || "Unlock failed.");
       toast(err.message || "Could not unlock PDF.", "err");
     } finally {
-      if (doc) { try { doc.destroy(); } catch (e) {} }
+      if (qpdf) {
+        try { qpdf.FS.unlink("/in.pdf"); } catch (e) {}
+        try { qpdf.FS.unlink("/out.pdf"); } catch (e) {}
+      }
       busy = false;
       renderAll();
     }
@@ -241,13 +258,12 @@
     $("#psec-owner").value = "";
     $("#psec-unlock-pass").value = "";
     $("#psec-bar").style.width = "0%";
-    setStatus("Ready. Drop a PDF to add or remove password protection.");
+    setStatus("Ready. Drop a PDF to add or remove password protection (100% offline).");
     renderAll();
   }
 
   function renderControls() {
     for (const c of document.querySelectorAll("#psec-action .chip")) c.classList.toggle("on", c.dataset.v === settings.action);
-    for (const c of document.querySelectorAll("#psec-dpi .chip")) c.classList.toggle("on", Number(c.dataset.v) === Number(settings.unlockDpi));
     $("#psec-lock-fields").hidden = settings.action !== "lock";
     $("#psec-unlock-fields").hidden = settings.action !== "unlock";
     $("#psec-print").checked = !!settings.allowPrinting;
@@ -255,7 +271,7 @@
 
     const has = !!pdfBytes;
     $("#psec-run").disabled = busy || !has;
-    $("#psec-run").textContent = settings.action === "lock" ? "Lock & Save PDF" : "Unlock & Save PDF";
+    $("#psec-run").textContent = settings.action === "lock" ? "Lock & Save PDF" : "Unlock PDF (Lossless)";
     $("#psec-clear").disabled = busy || !has;
     $("#psec-send").disabled = busy || !lastOutBlob;
   }
@@ -272,8 +288,8 @@
       $("#psec-fname").textContent = pdfName;
       $("#psec-fmeta").textContent = `${formatSize(pdfBytes.byteLength)} · ${pdfEncrypted ? "Password / Restrictions Active" : `${pageCount} pages · Unencrypted`}`;
       $("#psec-out-note").textContent = lastOutBlob
-        ? `Ready: ${lastOutName} (${formatSize(lastOutBlob.size)})`
-        : "Your file stays on your device — 100% browser encryption & unlocking.";
+        ? `Ready: ${lastOutName} (${formatSize(lastOutBlob.size)} · selectable text preserved)`
+        : "Your file stays on your device — 100% offline encryption & lossless unlocking.";
     }
     renderControls();
   }
@@ -297,14 +313,6 @@
           class: "chip", type: "button", "data-v": a.id,
           onclick: () => { settings.action = a.id; saveSettings(); renderControls(); },
         }, a.label));
-      }
-
-      const dHost = $("#psec-dpi");
-      for (const d of UNLOCK_DPI) {
-        dHost.append(el("button", {
-          class: "chip", type: "button", "data-v": String(d.id),
-          onclick: () => { settings.unlockDpi = d.id; saveSettings(); renderControls(); },
-        }, d.label));
       }
 
       $("#psec-print").addEventListener("change", (e) => { settings.allowPrinting = e.target.checked; saveSettings(); });
