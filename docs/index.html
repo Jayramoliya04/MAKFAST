@@ -9,14 +9,18 @@
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" as="video" href="assets/intro.mp4?v=3.7.5">
 <link rel="stylesheet" href="vendor/cropper.min.css">
-<link rel="stylesheet" href="css/app.css?v=3.7.0">
+<link rel="stylesheet" href="css/app.css?v=3.7.5">
 <script>
   // apply saved theme, motion & accent glow before paint
   try {
     var t = localStorage.getItem("mf-theme");
     if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
-    if (localStorage.getItem("mf-motion") === "false") document.documentElement.dataset.motion = "off";
+    var motionOff = localStorage.getItem("mf-motion") === "false";
+    if (motionOff) document.documentElement.dataset.motion = "off";
+    var sysReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!motionOff && !sysReduced) document.documentElement.classList.add("intro-active");
     var rawAcc = localStorage.getItem("mf-accent");
     if (rawAcc) {
       var acc = JSON.parse(rawAcc);
@@ -88,7 +92,7 @@
 <div class="grain" aria-hidden="true"></div>
 
 <div class="intro-splash" id="intro-splash" role="dialog" aria-label="MAKFAST Startup Animation">
-  <video class="intro-video" id="intro-video" src="assets/intro.mp4?v=3.6.5" autoplay muted playsinline preload="auto"></video>
+  <video class="intro-video" id="intro-video" src="assets/intro.mp4?v=3.7.5" autoplay muted playsinline preload="auto"></video>
   <div class="intro-bar">
     <span class="intro-tag">MAKFAST · 100% ON-DEVICE WORKSPACE</span>
     <button class="intro-skip" type="button" id="intro-skip">Skip Intro ▸</button>
@@ -1791,30 +1795,30 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script src="vendor/jszip.min.js"></script>
-<script src="vendor/pdf-lib.min.js"></script>
-<script src="vendor/pdf.min.js"></script>
-<script src="vendor/cropper.min.js"></script>
-<script src="js/app.js?v=3.7.4"></script>
-<script src="js/motion.js?v=3.4.0"></script>
-<script src="js/compressor.js?v=3.4.0"></script>
-<script src="js/img_resizer.js?v=3.4.0"></script>
-<script src="js/passport_sheet.js?v=3.5.1"></script>
-<script src="js/bg_remover.js?v=3.5.1"></script>
-<script src="js/pdftools.js?v=3.4.0"></script>
-<script src="js/pdf2img.js?v=3.4.0"></script>
-<script src="js/extract_images.js?v=3.4.0"></script>
-<script src="js/img2pdf.js?v=3.4.0"></script>
-<script src="js/pdf_compress.js?v=3.4.0"></script>
-<script src="js/sign_pdf.js?v=3.4.0"></script>
-<script src="js/pdf_stamp.js?v=3.4.0"></script>
-<script src="js/pdf_security.js?v=3.5.1"></script>
-<script src="js/pdf_text.js?v=3.5.1"></script>
-<script src="js/privacy_cleaner.js?v=3.5.1"></script>
-<script src="js/img_convert.js?v=3.4.0"></script>
-<script src="js/video_studio.js?v=3.5.1"></script>
-<script src="js/zip_compressor.js?v=3.7.4"></script>
-<script src="js/img_studio.js?v=3.4.0"></script>
-<script src="js/crop.js?v=3.4.0"></script>
+<script defer src="vendor/jszip.min.js"></script>
+<script defer src="vendor/pdf-lib.min.js"></script>
+<script defer src="vendor/pdf.min.js"></script>
+<script defer src="vendor/cropper.min.js"></script>
+<script defer src="js/app.js?v=3.7.5"></script>
+<script defer src="js/motion.js?v=3.7.5"></script>
+<script defer src="js/compressor.js?v=3.4.0"></script>
+<script defer src="js/img_resizer.js?v=3.4.0"></script>
+<script defer src="js/passport_sheet.js?v=3.5.1"></script>
+<script defer src="js/bg_remover.js?v=3.5.1"></script>
+<script defer src="js/pdftools.js?v=3.4.0"></script>
+<script defer src="js/pdf2img.js?v=3.4.0"></script>
+<script defer src="js/extract_images.js?v=3.4.0"></script>
+<script defer src="js/img2pdf.js?v=3.4.0"></script>
+<script defer src="js/pdf_compress.js?v=3.4.0"></script>
+<script defer src="js/sign_pdf.js?v=3.4.0"></script>
+<script defer src="js/pdf_stamp.js?v=3.4.0"></script>
+<script defer src="js/pdf_security.js?v=3.5.1"></script>
+<script defer src="js/pdf_text.js?v=3.5.1"></script>
+<script defer src="js/privacy_cleaner.js?v=3.5.1"></script>
+<script defer src="js/img_convert.js?v=3.4.0"></script>
+<script defer src="js/video_studio.js?v=3.5.1"></script>
+<script defer src="js/zip_compressor.js?v=3.7.4"></script>
+<script defer src="js/img_studio.js?v=3.4.0"></script>
+<script defer src="js/crop.js?v=3.4.0"></script>
 </body>
 </html>

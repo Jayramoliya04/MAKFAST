@@ -956,15 +956,28 @@ img { max-width: 100%; }
 }
 
 /* ---------------------------------------------------------------- startup intro splash */
+:root.intro-active .orbs,
+:root.intro-active .cyber-grid,
+:root.intro-active #bg-particles,
+:root.intro-active .grain,
+:root.intro-active .app {
+  visibility: hidden;
+}
+:root.intro-active .glass {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
 .intro-splash {
   position: fixed; inset: 0; z-index: 200; overflow: hidden;
   background: #101322;
-  transition: opacity .45s cubic-bezier(.2,.8,.2,1), transform .45s cubic-bezier(.2,.8,.2,1);
+  will-change: opacity, transform;
+  transition: opacity .42s cubic-bezier(.2,.8,.2,1), transform .42s cubic-bezier(.2,.8,.2,1);
 }
-.intro-splash.is-done { opacity: 0; transform: scale(1.03); pointer-events: none; }
+.intro-splash.is-done { opacity: 0; transform: scale(1.02); pointer-events: none; }
 .intro-video {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: cover; object-position: center; display: block;
+  transform: translateZ(0); will-change: transform;
 }
 @media (max-aspect-ratio: 4/5) {
   .intro-video { object-fit: contain; }
@@ -974,8 +987,7 @@ img { max-width: 100%; }
   transform: translateX(-50%); z-index: 2;
   display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; white-space: nowrap;
   padding: 6px 8px 6px 16px; border-radius: 999px;
-  background: rgba(9, 12, 24, 0.58); border: 1px solid rgba(255, 255, 255, 0.22);
-  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  background: rgba(9, 12, 24, 0.80); border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 }
 .intro-tag {

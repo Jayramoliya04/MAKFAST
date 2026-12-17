@@ -1536,14 +1536,19 @@
 
   function initStartupSplash() {
     const splash = $("#intro-splash");
-    if (!splash) return;
+    if (!splash) {
+      document.documentElement.classList.remove("intro-active");
+      return;
+    }
     const video = $("#intro-video");
     const skipBtn = $("#intro-skip");
 
     const reduce = document.documentElement.dataset.motion === "off" ||
       (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     if (reduce) {
+      document.documentElement.classList.remove("intro-active");
       splash.remove();
+      window.dispatchEvent(new Event("mf-intro-done"));
       return;
     }
 
@@ -1556,11 +1561,18 @@
       clearTimeout(tAuto);
       clearTimeout(tHard);
       document.removeEventListener("keydown", onKey, true);
+      document.documentElement.classList.remove("intro-active");
+      window.dispatchEvent(new Event("mf-intro-done"));
       splash.classList.add("is-done");
       setTimeout(() => {
         if (video) { try { video.pause(); video.removeAttribute("src"); video.load(); } catch (e) {} }
         splash.remove();
-      }, 460);
+      }, 440);
+    };
+
+    const startAutoTimer = () => {
+      if (closed || tAuto) return;
+      tAuto = setTimeout(dismiss, 2150);
     };
 
     const onKey = (e) => {
@@ -1578,12 +1590,14 @@
       video.muted = true;
       video.addEventListener("ended", dismiss);
       video.addEventListener("error", dismiss);
-      const p = video.play();
-      if (p && typeof p.catch === "function") p.catch(() => dismiss());
+      video.addEventListener("playing", startAutoTimer, { once: true });
+      if (!video.paused && video.currentTime > 0) startAutoTimer();
+      else {
+        const p = video.play();
+        if (p && typeof p.catch === "function") p.catch(() => dismiss());
+      }
     }
-    // Fade smoothly right as the 2.0s reveal settles
-    tAuto = setTimeout(dismiss, 2250);
-    tHard = setTimeout(dismiss, 3200);
+    tHard = setTimeout(dismiss, 3800);
   }
 
   // tools register in their own files; route once everything has loaded

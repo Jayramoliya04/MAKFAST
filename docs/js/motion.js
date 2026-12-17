@@ -47,8 +47,9 @@
       color: COLORS[i % COLORS.length],
     }));
 
+    const introShowing = () => document.documentElement.classList.contains("intro-active");
     const tick = (ts) => {
-      if (document.hidden || !isOnHome()) {
+      if (document.hidden || !isOnHome() || introShowing()) {
         ctx.clearRect(0, 0, w, h);
         rafId = null;
         return;
@@ -81,9 +82,9 @@
     };
 
     const resumeIfNeeded = () => {
-      if (!document.hidden && isOnHome() && !reducedMotion() && rafId === null) {
+      if (!document.hidden && isOnHome() && !reducedMotion() && !introShowing() && rafId === null) {
         rafId = requestAnimationFrame(tick);
-      } else if (reducedMotion() && rafId !== null) {
+      } else if ((reducedMotion() || introShowing()) && rafId !== null) {
         cancelAnimationFrame(rafId);
         rafId = null;
         ctx.clearRect(0, 0, w, h);
@@ -92,6 +93,7 @@
     document.addEventListener("visibilitychange", resumeIfNeeded);
     window.addEventListener("hashchange", resumeIfNeeded);
     window.addEventListener("mf-motion-change", resumeIfNeeded);
+    window.addEventListener("mf-intro-done", resumeIfNeeded);
     resumeIfNeeded();
   }
 
