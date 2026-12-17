@@ -1,8 +1,8 @@
 /* 25 GB Max ZIP Archive Compressor & Optimizer:
    Reads multi-gigabyte ZIP64 archives (up to 25 GB max) via byte-sliced Central Directory (O(1) RAM),
-   streams DEFLATE compression via CompressionStream('deflate-raw'), optionally shrinks
-   embedded PNG/JPG/BMP/WEBP photos via OffscreenCanvas, and writes single up-to-25 GB
-   ZIP64 streams straight to disk (showSaveFilePicker) or split downloadable ZIP parts. */
+   supports Target % / Target GB auto-tuning, adaptive embedded photo compression (WebP/JPG),
+   streaming DEFLATE compression via CompressionStream('deflate-raw'), file exclusion checkboxes,
+   and single up-to-25 GB ZIP64 disk streaming (showSaveFilePicker) or split downloadable parts. */
 (function () {
   "use strict";
   const { $, el, toast, formatSize } = MF;
@@ -10,8 +10,18 @@
   const MAX_ZIP_BYTES = 25 * 1024 * 1024 * 1024; // 25 GB hard limit
 
   const MODES = [
-    { id: "smart", label: "Smart Shrink (DEFLATE + Photos)" },
+    { id: "target", label: "Target % / GB (Auto)" },
+    { id: "smart", label: "Custom Photo Shrink" },
     { id: "lossless", label: "Lossless DEFLATE Only" },
+  ];
+  const TARGET_PCTS = [
+    { id: 25, label: "25% ↓" },
+    { id: 50, label: "50% ↓ (Half)" },
+    { id: 70, label: "70% ↓" },
+  ];
+  const TARGET_UNITS = [
+    { id: "GB", label: "GB", factor: 1024 * 1024 * 1024 },
+    { id: "MB", label: "MB", factor: 1024 * 1024 },
   ];
   const OUT_TARGETS = [
     ...(typeof window.showSaveFilePicker === "function" ? [{ id: "stream", label: "1 Single ZIP to Disk (Up to 25 GB)" }] : []),
@@ -35,7 +45,9 @@
   ];
 
   const DEFAULT_SETTINGS = {
-    mode: "smart",
+    mode: "target",
+    shrinkPct: 50,
+    targetUnit: "GB",
     imgFmt: "webp",
     imgQuality: 80,
     maxDim: 2048,
@@ -46,21 +58,24 @@
   };
 
   const settings = Object.assign({}, DEFAULT_SETTINGS, MF.store.get("zip_compressor", {}));
+  if (!MODES.some((m) => m.id === settings.mode)) settings.mode = "target";
   if (typeof window.showSaveFilePicker !== "function" && settings.outputTarget === "stream") {
     settings.outputTarget = "split";
   }
   const saveSettings = () => MF.store.set("zip_compressor", settings);
 
   let srcFile = null;
-  let parsedInfo = null; // { entries, totalUncomp, totalComp, storeCount, deflateCount, imgCount, imgBytes, junkCount, junkBytes, encryptedCount }
+  let parsedInfo = null;
   let busy = false;
   let cancelFlag = false;
   let lastSavedInfo = null;
+  let excludedPaths = new Set();
 
   const IMG_RE = /\.(png|jpe?g|webp|bmp)$/i;
+  const ALREADY_COMP_MEDIA_RE = /\.(mp4|mov|m4v|mkv|avi|webm|mp3|aac|ogg|zip|rar|7z|gz|bz2|xz|woff2)$/i;
   const JUNK_RE = /(^|\/)(__MACOSX(\/|$)|\.DS_Store$|Thumbs\.db$|desktop\.ini$)/i;
   const SLICE_READ = 4 * 1024 * 1024;
-  const STREAM_THRESHOLD = 128 * 1024 * 1024; // >128 MB uncompressed -> O(1)-RAM Data Descriptor pipe
+  const STREAM_THRESHOLD = 128 * 1024 * 1024;
 
   function setStatus(msg) {
     const s = $("#zc-status");
@@ -82,6 +97,28 @@
     } catch (e) {
       return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
     }
+  }
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function getTargetBytes() {
+    if (!srcFile) return 0;
+    const pct = clamp(Number(settings.shrinkPct) || 50, 5, 90);
+    return Math.max(1024, Math.round(srcFile.size * (1 - pct / 100)));
+  }
+
+  function syncTargetSizeInput() {
+    const inp = $("#zc-target-val");
+    if (!inp) return;
+    if (!srcFile) {
+      inp.value = settings.targetUnit === "MB" ? "500" : "5.0";
+      return;
+    }
+    const unitObj = TARGET_UNITS.find((u) => u.id === settings.targetUnit) || TARGET_UNITS[0];
+    const val = getTargetBytes() / unitObj.factor;
+    inp.value = val >= 100 ? val.toFixed(0) : val >= 10 ? val.toFixed(1) : val >= 1 ? val.toFixed(2) : val.toFixed(3);
   }
 
   /* -------------------------------------------------------------- O(1)-RAM ZIP64 Central Directory Parser */
@@ -107,7 +144,6 @@
     let cdSize = tv.getUint32(eocdPos + 12, true);
     let cdOffset = tv.getUint32(eocdPos + 16, true);
 
-    // Check ZIP64 EOCD Locator immediately preceding standard EOCD
     if (eocdPos >= 20 && tv.getUint32(eocdPos - 20, true) === 0x07064b50) {
       const z64Off = Number(tv.getBigUint64(eocdPos - 12, true));
       if (z64Off >= 0 && z64Off + 56 <= size) {
@@ -125,7 +161,6 @@
       throw new Error("Invalid ZIP Central Directory offsets (archive truncated or split part only).");
     }
 
-    // Stream Central Directory in 8 MB windows so even 250k+ files parse smoothly
     const entries = [];
     const CHUNK = 8 * 1024 * 1024;
     let filePos = cdOffset;
@@ -166,7 +201,6 @@
         const nameBytes = leftover.subarray(p + 46, p + 46 + nLen);
         const name = decodeName(nameBytes, flags);
 
-        // Parse ZIP64 extra field (0x0001) if any 32-bit sentinel 0xffffffff appears
         if (xLen >= 4 && (compSize === 0xffffffff || uncompSize === 0xffffffff || lfhOffset === 0xffffffff)) {
           let xp = p + 46 + nLen;
           const xEnd = xp + xLen;
@@ -309,46 +343,75 @@
     throw new Error(`Unsupported compression method (${method})`);
   }
 
-  async function optimizeImageBytes(rawBytes, origName) {
+  async function encodeBitmapWithOpts(bmp, origName, { fmt, maxDim, qualityPct }) {
+    const extMatch = origName.match(/\.([^.]+)$/);
+    const origExt = (extMatch ? extMatch[1] : "jpg").toLowerCase();
+    let w = bmp.width, h = bmp.height;
+    if (maxDim > 0 && Math.max(w, h) > maxDim) {
+      const scale = maxDim / Math.max(w, h);
+      w = Math.max(1, Math.round(w * scale));
+      h = Math.max(1, Math.round(h * scale));
+    }
+    let canvas, ctx;
+    if (typeof OffscreenCanvas !== "undefined") {
+      canvas = new OffscreenCanvas(w, h);
+      ctx = canvas.getContext("2d");
+    } else {
+      canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      ctx = canvas.getContext("2d");
+    }
+    let targetFmt = fmt;
+    if (targetFmt === "keep") targetFmt = origExt === "png" ? "png" : origExt === "webp" ? "webp" : "jpg";
+    const outMime = targetFmt === "webp" ? "image/webp" : targetFmt === "png" ? "image/png" : "image/jpeg";
+    if (outMime === "image/jpeg") {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.drawImage(bmp, 0, 0, w, h);
+    const q = clamp(qualityPct / 100, 0.35, 0.95);
+    const outBlob = typeof canvas.convertToBlob === "function"
+      ? await canvas.convertToBlob({ type: outMime, quality: q })
+      : await new Promise((res) => canvas.toBlob(res, outMime, q));
+    if (!outBlob) return null;
+    const outBytes = new Uint8Array(await outBlob.arrayBuffer());
+    const outExt = targetFmt === "webp" ? "webp" : targetFmt === "png" ? "png" : "jpg";
+    const stem = origName.replace(/\.[^.]+$/, "");
+    return { bytes: outBytes, outName: `${stem}.${outExt}` };
+  }
+
+  async function optimizeImageBytes(rawBytes, origName, budgetCtx, origCompSize) {
     const extMatch = origName.match(/\.([^.]+)$/);
     const origExt = (extMatch ? extMatch[1] : "jpg").toLowerCase();
     const mimeIn = origExt === "png" ? "image/png" : origExt === "webp" ? "image/webp" : origExt === "bmp" ? "image/bmp" : "image/jpeg";
     const blob = new Blob([rawBytes], { type: mimeIn });
     const bmp = await createImageBitmap(blob);
     try {
-      let w = bmp.width, h = bmp.height;
-      if (settings.maxDim > 0 && Math.max(w, h) > settings.maxDim) {
-        const scale = settings.maxDim / Math.max(w, h);
-        w = Math.max(1, Math.round(w * scale));
-        h = Math.max(1, Math.round(h * scale));
+      if (settings.mode !== "target" || !budgetCtx) {
+        return await encodeBitmapWithOpts(bmp, origName, {
+          fmt: settings.imgFmt,
+          maxDim: settings.maxDim,
+          qualityPct: settings.imgQuality,
+        });
       }
-      let canvas, ctx;
-      if (typeof OffscreenCanvas !== "undefined") {
-        canvas = new OffscreenCanvas(w, h);
-        ctx = canvas.getContext("2d");
-      } else {
-        canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
-        ctx = canvas.getContext("2d");
+
+      // Adaptive Target % / GB budget optimization
+      const remainingBudget = Math.max(4096, budgetCtx.targetBytes - budgetCtx.writtenSoFar - budgetCtx.remainingFixedEst);
+      const ratio = clamp(remainingBudget / Math.max(1, budgetCtx.remainingImgOrig), 0.10, 0.92);
+      const desiredBytes = Math.max(2048, Math.round(origCompSize * ratio));
+
+      let qualityPct = ratio <= 0.20 ? 55 : ratio <= 0.38 ? 66 : ratio <= 0.62 ? 78 : 86;
+      let maxDim = ratio <= 0.22 ? 1280 : ratio <= 0.45 ? 1600 : ratio <= 0.72 ? 2048 : 0;
+
+      let best = await encodeBitmapWithOpts(bmp, origName, { fmt: "webp", maxDim, qualityPct });
+      if (best && best.bytes.length > desiredBytes * 1.15 && (qualityPct > 44 || maxDim === 0 || maxDim > 1080)) {
+        const retryQ = Math.max(42, qualityPct - 20);
+        const retryDim = maxDim > 0 ? Math.max(960, Math.round(maxDim * 0.72)) : 1440;
+        const second = await encodeBitmapWithOpts(bmp, origName, { fmt: "webp", maxDim: retryDim, qualityPct: retryQ });
+        if (second && second.bytes.length < best.bytes.length) best = second;
       }
-      let targetFmt = settings.imgFmt;
-      if (targetFmt === "keep") targetFmt = origExt === "png" ? "png" : origExt === "webp" ? "webp" : "jpg";
-      const outMime = targetFmt === "webp" ? "image/webp" : targetFmt === "png" ? "image/png" : "image/jpeg";
-      if (outMime === "image/jpeg") {
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, w, h);
-      }
-      ctx.drawImage(bmp, 0, 0, w, h);
-      const q = Math.max(0.45, Math.min(0.95, settings.imgQuality / 100));
-      const outBlob = typeof canvas.convertToBlob === "function"
-        ? await canvas.convertToBlob({ type: outMime, quality: q })
-        : await new Promise((res) => canvas.toBlob(res, outMime, q));
-      if (!outBlob) return null;
-      const outBytes = new Uint8Array(await outBlob.arrayBuffer());
-      const outExt = targetFmt === "webp" ? "webp" : targetFmt === "png" ? "png" : "jpg";
-      const stem = origName.replace(/\.[^.]+$/, "");
-      return { bytes: outBytes, outName: `${stem}.${outExt}`, mime: outMime };
+      return best;
     } finally {
       bmp.close();
     }
@@ -379,7 +442,7 @@
     async writePreparedEntry({ name, method, flags = 0, crc, compSize, uncompSize, dosTime, dosDate, writePayload }) {
       const safeName = this.uniqueName(name);
       const nameBytes = this.enc.encode(safeName);
-      const useFlags = (flags & ~0x0008) | 0x0800; // UTF-8, known sizes upfront
+      const useFlags = (flags & ~0x0008) | 0x0800;
       const big = compSize >= 0xffffffff || uncompSize >= 0xffffffff;
       const extraLen = big ? 20 : 0;
 
@@ -428,14 +491,14 @@
       const safeName = this.uniqueName(name);
       const nameBytes = this.enc.encode(safeName);
       const big = rawUncompSize >= 0xffffffff;
-      const flags = 0x0800 | 0x0008; // UTF-8 + Data Descriptor
+      const flags = 0x0800 | 0x0008;
 
       const lfh = new Uint8Array(30 + nameBytes.length);
       const lv = new DataView(lfh.buffer);
       lv.setUint32(0, 0x04034b50, true);
       lv.setUint16(4, 45, true);
       lv.setUint16(6, flags, true);
-      lv.setUint16(8, 8, true); // DEFLATE
+      lv.setUint16(8, 8, true);
       lv.setUint16(10, dosTime, true);
       lv.setUint16(12, dosDate, true);
       lv.setUint32(14, 0, true);
@@ -571,7 +634,84 @@
     }
   }
 
-  /* -------------------------------------------------------------- UI & State */
+  /* -------------------------------------------------------------- Feasibility Analysis & UI */
+  function analyzePlan() {
+    if (!parsedInfo || !srcFile) return null;
+    let imgOrigBytes = 0;
+    let storeTextBytes = 0;
+    let fixedBytes = 0;
+    let excludedBytes = 0;
+    let junkBytes = 0;
+    let activeCount = 0;
+
+    for (const e of parsedInfo.entries) {
+      if (e.isDir) continue;
+      if (settings.skipJunk && JUNK_RE.test(e.name)) {
+        junkBytes += e.compSize;
+        continue;
+      }
+      if (excludedPaths.has(e.name)) {
+        excludedBytes += e.compSize;
+        continue;
+      }
+      activeCount++;
+      if (!e.encrypted && IMG_RE.test(e.name)) {
+        imgOrigBytes += e.compSize;
+      } else if (!e.encrypted && e.method === 0 && !ALREADY_COMP_MEDIA_RE.test(e.name)) {
+        storeTextBytes += e.compSize;
+      } else {
+        fixedBytes += e.compSize;
+      }
+    }
+
+    const estMinBytes = settings.mode === "lossless"
+      ? Math.round(imgOrigBytes * 0.92 + storeTextBytes * 0.25 + fixedBytes * 0.98)
+      : Math.round(imgOrigBytes * 0.16 + storeTextBytes * 0.25 + fixedBytes * 0.98);
+    const estFixedOut = Math.round(storeTextBytes * 0.35 + fixedBytes * 0.99);
+    const targetBytes = getTargetBytes();
+
+    return {
+      activeCount,
+      imgOrigBytes,
+      storeTextBytes,
+      fixedBytes,
+      excludedBytes,
+      junkBytes,
+      estMinBytes,
+      estFixedOut,
+      targetBytes,
+      reachable: targetBytes >= estMinBytes * 0.98,
+    };
+  }
+
+  function updateFeasibilityBanner() {
+    const box = $("#zc-feasibility");
+    if (!box) return;
+    const plan = analyzePlan();
+    if (!plan) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    const exclNote = plan.excludedBytes > 0 ? ` · ${formatSize(plan.excludedBytes)} excluded` : "";
+
+    if (settings.mode === "target") {
+      if (plan.reachable) {
+        box.style.borderColor = "color-mix(in srgb, var(--success) 55%, transparent)";
+        box.innerHTML = `<b style="color:var(--success)">✓ Target ${formatSize(plan.targetBytes)} (${settings.shrinkPct}% ↓) looks reachable!</b> Shrinkable photos + data can reach ~${formatSize(plan.estMinBytes)}${exclNote}.`;
+      } else {
+        box.style.borderColor = "color-mix(in srgb, var(--warning) 60%, transparent)";
+        box.innerHTML = `<b style="color:var(--warning)">⚠ Below floor (~${formatSize(plan.estMinBytes)}):</b> ${formatSize(plan.fixedBytes)} is already-compressed media/archives (can't deflate 50%). App will shrink as small as possible — uncheck large items on the right${exclNote ? ` (${formatSize(plan.excludedBytes)} excluded)` : ""} or split into parts.`;
+      }
+    } else if (settings.mode === "smart") {
+      box.style.borderColor = "color-mix(in srgb, var(--info) 45%, transparent)";
+      box.innerHTML = `Estimated output: <b>~${formatSize(plan.estMinBytes)} – ${formatSize(Math.round(plan.imgOrigBytes * 0.5 + plan.estFixedOut))}</b> (${plan.activeCount} selected files${exclNote}).`;
+    } else {
+      box.style.borderColor = "var(--line)";
+      box.innerHTML = `Lossless DEFLATE keeps all photos &amp; videos bit-exact (~${formatSize(plan.estMinBytes)}${exclNote}).`;
+    }
+  }
+
   function renderStats() {
     if (!parsedInfo) {
       $("#zc-stat-in").textContent = "—";
@@ -581,13 +721,18 @@
       return;
     }
     $("#zc-stat-in").textContent = formatSize(srcFile.size);
-    $("#zc-stat-files").textContent = parsedInfo.fileCount.toLocaleString();
+    const activeFiles = parsedInfo.entries.filter((e) => !e.isDir && !excludedPaths.has(e.name)).length;
+    $("#zc-stat-files").textContent = excludedPaths.size
+      ? `${activeFiles.toLocaleString()}/${parsedInfo.fileCount.toLocaleString()}`
+      : parsedInfo.fileCount.toLocaleString();
     const storePct = parsedInfo.totalUncomp > 0
       ? Math.round((parsedInfo.totalComp / parsedInfo.totalUncomp) * 100)
       : 100;
     $("#zc-stat-ratio").textContent = `${parsedInfo.storeCount} STORE (${storePct}%)`;
     $("#zc-stat-out").textContent = lastSavedInfo
       ? `${formatSize(lastSavedInfo.outBytes)} (${lastSavedInfo.savedPct}%↓)`
+      : settings.mode === "target"
+      ? `Goal: ${formatSize(getTargetBytes())}`
       : (parsedInfo.imgCount ? `${parsedInfo.imgCount} imgs (${formatSize(parsedInfo.imgBytes)})` : "Ready");
   }
 
@@ -603,28 +748,49 @@
     empty.hidden = true;
     box.hidden = false;
 
-    const topFiles = parsedInfo.entries
-      .filter((e) => !e.isDir)
-      .slice()
-      .sort((a, b) => b.uncompSize - a.uncompSize)
-      .slice(0, 80);
+    const nonDirs = parsedInfo.entries.filter((e) => !e.isDir);
+    const topFiles = nonDirs.slice().sort((a, b) => b.compSize - a.compSize).slice(0, 80);
 
-    const summaryCard = el("div", { class: "q-row glass", style: { background: "var(--glass-2)" } }, [
-      el("div", { class: "q-info" }, [
+    const summaryCard = el("div", { class: "zc-row glass", style: { background: "var(--glass-2)", flexWrap: "wrap", gap: "8px", marginBottom: "10px" } }, [
+      el("div", { class: "zc-info" }, [
         el("b", {}, `${srcFile.name} (${formatSize(srcFile.size)})`),
         el("span", {},
-          `${parsedInfo.fileCount.toLocaleString()} files · ${formatSize(parsedInfo.totalUncomp)} uncompressed · ` +
-          `${parsedInfo.imgCount} images · ${parsedInfo.junkCount} junk files` +
-          (parsedInfo.encryptedCount ? ` · ${parsedInfo.encryptedCount} encrypted` : "")),
+          `${parsedInfo.fileCount.toLocaleString()} files · ${formatSize(parsedInfo.totalUncomp)} raw · ` +
+          `${parsedInfo.imgCount} images · ${parsedInfo.junkCount} junk` +
+          (excludedPaths.size ? ` · ${excludedPaths.size} unchecked` : "")),
       ]),
-      el("span", { class: "pill", style: { color: "var(--cyan)" } }, parsedInfo.storeCount > parsedInfo.deflateCount ? "Mostly Uncompressed" : "Deflated ZIP"),
+      el("div", { class: "row", style: { gap: "6px" } }, [
+        el("button", {
+          class: "btn small", type: "button",
+          onclick: () => { excludedPaths.clear(); renderStats(); updateFeasibilityBanner(); renderFileInspector(); refreshControlStates(); },
+        }, "Select All"),
+        el("button", {
+          class: "btn small", type: "button",
+          onclick: () => {
+            for (const e of nonDirs) {
+              if (ALREADY_COMP_MEDIA_RE.test(e.name) && e.compSize >= 1024 * 1024) excludedPaths.add(e.name);
+            }
+            renderStats(); updateFeasibilityBanner(); renderFileInspector(); refreshControlStates();
+          },
+        }, "Skip Videos/Archives"),
+      ]),
     ]);
 
     const rows = topFiles.map((e) => {
       const mLabel = e.encrypted ? "ENCRYPTED" : e.method === 0 ? "STORE" : e.method === 8 ? "DEFLATE" : `M${e.method}`;
       const tagCol = e.method === 0 ? "var(--warning)" : "var(--text-3)";
-      return el("div", { class: "q-row" }, [
-        el("div", { class: "q-info" }, [
+      const chk = el("input", { type: "checkbox" });
+      chk.checked = !excludedPaths.has(e.name);
+      chk.addEventListener("change", () => {
+        if (chk.checked) excludedPaths.delete(e.name);
+        else excludedPaths.add(e.name);
+        renderStats();
+        updateFeasibilityBanner();
+        refreshControlStates();
+      });
+      return el("div", { class: "zc-row", style: { opacity: chk.checked ? "1" : "0.52" } }, [
+        chk,
+        el("div", { class: "zc-info" }, [
           el("b", {}, e.name),
           el("span", {}, `Original: ${formatSize(e.uncompSize)} · Packed: ${formatSize(e.compSize)}`),
         ]),
@@ -633,15 +799,18 @@
     });
 
     const footerNote = parsedInfo.fileCount > topFiles.length
-      ? [el("div", { class: "hint", style: { textAlign: "center", margin: "8px 0" } }, `Showing top ${topFiles.length} largest files out of ${parsedInfo.fileCount.toLocaleString()} entries (all entries will be processed).`)]
+      ? [el("div", { class: "hint", style: { textAlign: "center", margin: "8px 0" } }, `Showing top ${topFiles.length} largest files out of ${parsedInfo.fileCount.toLocaleString()} entries (all checked entries will be processed).`)]
       : [];
 
     box.replaceChildren(summaryCard, ...rows, ...footerNote);
   }
 
   function refreshControlStates() {
+    const isTarget = settings.mode === "target";
     const isSmart = settings.mode === "smart";
     const isSplit = settings.outputTarget === "split";
+    const targetBox = $("#zc-target-opts");
+    if (targetBox) targetBox.hidden = !isTarget;
     const imgBox = $("#zc-img-opts");
     if (imgBox) imgBox.hidden = !isSmart;
     const partBox = $("#zc-part-opts");
@@ -650,8 +819,11 @@
     const runBtn = $("#zc-run");
     const stopBtn = $("#zc-stop");
     if (runBtn) {
-      runBtn.disabled = busy || !parsedInfo;
-      runBtn.textContent = isSplit ? "Compress & Download Parts" : "Compress & Save ZIP Directly to Disk";
+      const plan = analyzePlan();
+      runBtn.disabled = busy || !parsedInfo || (plan && plan.activeCount === 0);
+      runBtn.textContent = isSplit
+        ? "Compress & Download Parts"
+        : (isTarget && parsedInfo ? `Compress to ~${formatSize(getTargetBytes())} (Save to Disk)` : "Compress & Save ZIP Directly to Disk");
     }
     if (stopBtn) stopBtn.hidden = !busy;
     $("#zc-clear").disabled = busy || !srcFile;
@@ -673,6 +845,11 @@
     srcFile = file;
     parsedInfo = null;
     lastSavedInfo = null;
+    excludedPaths.clear();
+    settings.targetUnit = file.size >= 1024 * 1024 * 1024 ? "GB" : "MB";
+    saveSettings();
+    renderControls();
+
     $("#zc-bar").style.width = "0%";
     $("#zc-log").replaceChildren();
     setStatus(`Inspecting ZIP64 Central Directory of ${file.name} (${formatSize(file.size)})…`);
@@ -681,23 +858,26 @@
     try {
       const info = await parseZipDirectory(file);
       parsedInfo = info;
+      syncTargetSizeInput();
       renderStats();
+      updateFeasibilityBanner();
       renderFileInspector();
       refreshControlStates();
       const advice = info.storeCount > 0 && info.imgCount > 0
-        ? "Uncompressed files + images found — Smart Shrink will give massive savings."
+        ? "Uncompressed files + images found — Target % / Auto Shrink will give huge savings."
         : info.imgCount > 0
-        ? `${info.imgCount} embedded images found — Smart Shrink (WebP/JPG) can shrink size significantly.`
+        ? `${info.imgCount} embedded images found — Target % / WebP shrink can cut size sharply.`
         : info.storeCount > 0
         ? `${info.storeCount} uncompressed (STORE) entries — DEFLATE stream will shrink nicely.`
-        : "Files inside are already compressed — use Smart Shrink (if photos) or Split Parts to divide up to 25 GB.";
-      setStatus(`Ready · ${info.fileCount.toLocaleString()} files parsed cleanly. ${advice}`);
-      logLine(`Parsed ${info.fileCount.toLocaleString()} files (${formatSize(info.totalUncomp)} uncompressed). ${advice}`);
+        : "Files inside are already compressed — uncheck heavy videos/archives on the right or split into parts.";
+      setStatus(`Ready · ${info.fileCount.toLocaleString()} files parsed. ${advice}`);
+      logLine(`Parsed ${info.fileCount.toLocaleString()} files (${formatSize(info.totalUncomp)} raw). ${advice}`);
       if (info.encryptedCount) logLine(`Note: ${info.encryptedCount} password-protected entries will be copied intact.`);
     } catch (err) {
       srcFile = null;
       parsedInfo = null;
       renderStats();
+      updateFeasibilityBanner();
       renderFileInspector();
       refreshControlStates();
       setStatus(err.message || "Could not read ZIP directory.");
@@ -707,15 +887,14 @@
   }
 
   /* -------------------------------------------------------------- Core Compression Runner */
-  async function writeEntryToSink(writer, entry) {
+  async function writeEntryToSink(writer, entry, budgetCtx) {
     if (entry.isDir) return 0;
-    if (settings.skipJunk && JUNK_RE.test(entry.name)) return -1; // skipped junk
+    if ((settings.skipJunk && JUNK_RE.test(entry.name)) || excludedPaths.has(entry.name)) return -1;
 
     const dataStart = await getEntryDataStart(srcFile, entry.lfhOffset);
 
-    // Password-protected entry: raw pass-through without corrupting encryption
     if (entry.encrypted) {
-      return writer.writePreparedEntry({
+      const n = await writer.writePreparedEntry({
         name: entry.name,
         method: entry.method,
         flags: entry.flags,
@@ -731,19 +910,23 @@
           }
         },
       });
+      if (budgetCtx) budgetCtx.remainingFixedEst = Math.max(0, budgetCtx.remainingFixedEst - entry.compSize);
+      return n;
     }
 
-    // Mode "smart": optimize embedded photos (<= 80 MB each) via Canvas/OffscreenCanvas
-    const isPhoto = settings.mode === "smart" && IMG_RE.test(entry.name) && entry.uncompSize > 0 && entry.uncompSize <= 80 * 1024 * 1024;
-    if (isPhoto) {
+    const canShrinkPhoto = (settings.mode === "smart" || settings.mode === "target") &&
+      IMG_RE.test(entry.name) && entry.uncompSize > 0 && entry.uncompSize <= 80 * 1024 * 1024;
+    if (canShrinkPhoto) {
       try {
+        if (budgetCtx) budgetCtx.writtenSoFar = writer.offset;
         const rawBytes = await decompressSlice(srcFile, dataStart, entry.compSize, entry.method);
-        const opt = await optimizeImageBytes(rawBytes, entry.name);
+        const opt = await optimizeImageBytes(rawBytes, entry.name, budgetCtx, entry.compSize);
+        if (budgetCtx) budgetCtx.remainingImgOrig = Math.max(0, budgetCtx.remainingImgOrig - entry.compSize);
         if (opt && opt.bytes && opt.bytes.length > 0 && opt.bytes.length < entry.compSize) {
           const crc = (MF.crc32Update(0xffffffff, opt.bytes) ^ 0xffffffff) >>> 0;
           return writer.writePreparedEntry({
             name: opt.outName,
-            method: 0, // WebP/JPG is already compressed; STORE avoids wasting CPU and overhead
+            method: 0,
             crc,
             compSize: opt.bytes.length,
             uncompSize: opt.bytes.length,
@@ -753,13 +936,12 @@
           });
         }
       } catch (e) {
-        // Corrupted or unsupported photo variant -> fall through cleanly to lossless copy
+        if (budgetCtx) budgetCtx.remainingImgOrig = Math.max(0, budgetCtx.remainingImgOrig - entry.compSize);
       }
     }
 
-    // Fast raw pass-through if already deflated & user kept "Skip already compressed"
     if (entry.method === 8 && settings.skipDeflated) {
-      return writer.writePreparedEntry({
+      const n = await writer.writePreparedEntry({
         name: entry.name,
         method: 8,
         crc: entry.crc,
@@ -774,9 +956,10 @@
           }
         },
       });
+      if (budgetCtx) budgetCtx.remainingFixedEst = Math.max(0, budgetCtx.remainingFixedEst - entry.compSize);
+      return n;
     }
 
-    // Giant uncompressed/deflated entry (> 128 MB): O(1)-RAM streamed DEFLATE + Data Descriptor
     if (entry.uncompSize > STREAM_THRESHOLD && (entry.method === 0 || entry.method === 8)) {
       let rawStream = makeSliceReadable(srcFile, dataStart, entry.compSize);
       if (entry.method === 8) rawStream = rawStream.pipeThrough(new DecompressionStream("deflate-raw"));
@@ -798,7 +981,7 @@
       });
 
       const compressedReadable = rawStream.pipeThrough(crcTap).pipeThrough(new CompressionStream("deflate-raw"));
-      return writer.writeStreamedDataDescriptorEntry({
+      const n = await writer.writeStreamedDataDescriptorEntry({
         name: entry.name,
         dosTime: entry.dosTime,
         dosDate: entry.dosDate,
@@ -806,13 +989,19 @@
         rawUncompSize: entry.uncompSize,
         crcPromise,
       });
+      if (budgetCtx) budgetCtx.remainingFixedEst = Math.max(0, budgetCtx.remainingFixedEst - entry.compSize);
+      return n;
     }
 
-    // Standard entry <= 128 MB: decompress (if needed), DEFLATE, keep whichever is smaller!
     if (entry.method === 0 || entry.method === 8) {
       const rawBytes = await decompressSlice(srcFile, dataStart, entry.compSize, entry.method);
       const crc = (MF.crc32Update(0xffffffff, rawBytes) ^ 0xffffffff) >>> 0;
       const defBytes = await compressBytesDeflate(rawBytes);
+
+      if (budgetCtx) {
+        const estShare = (!ALREADY_COMP_MEDIA_RE.test(entry.name) && entry.method === 0) ? Math.round(entry.compSize * 0.35) : entry.compSize;
+        budgetCtx.remainingFixedEst = Math.max(0, budgetCtx.remainingFixedEst - estShare);
+      }
 
       if (defBytes.length < rawBytes.length && (entry.method === 0 || defBytes.length < entry.compSize)) {
         return writer.writePreparedEntry({
@@ -857,8 +1046,7 @@
       });
     }
 
-    // Other legacy ZIP methods (e.g. Deflate64 / LZMA): safe raw copy intact
-    return writer.writePreparedEntry({
+    const n = await writer.writePreparedEntry({
       name: entry.name,
       method: entry.method,
       flags: entry.flags,
@@ -874,6 +1062,20 @@
         }
       },
     });
+    if (budgetCtx) budgetCtx.remainingFixedEst = Math.max(0, budgetCtx.remainingFixedEst - entry.compSize);
+    return n;
+  }
+
+  function makeBudgetContext() {
+    if (settings.mode !== "target") return null;
+    const plan = analyzePlan();
+    if (!plan) return null;
+    return {
+      targetBytes: plan.targetBytes,
+      remainingImgOrig: plan.imgOrigBytes,
+      remainingFixedEst: plan.estFixedOut,
+      writtenSoFar: 0,
+    };
   }
 
   async function runStreamToDisk() {
@@ -924,16 +1126,17 @@
     };
 
     const writer = new StreamingZipWriter(writeBuffered);
+    const budgetCtx = makeBudgetContext();
     const files = parsedInfo.entries.filter((e) => !e.isDir);
     let processedBytes = 0;
-    let skippedJunk = 0;
+    let skipped = 0;
 
     try {
       for (let i = 0; i < files.length; i++) {
         if (cancelFlag) throw new Error("Cancelled by user");
         const e = files[i];
-        const written = await writeEntryToSink(writer, e);
-        if (written === -1) skippedJunk++;
+        const written = await writeEntryToSink(writer, e, budgetCtx);
+        if (written === -1) skipped++;
         processedBytes += e.compSize;
 
         if (i === 0 || i === files.length - 1 || i % 10 === 0 || e.compSize > 10 * 1024 * 1024) {
@@ -948,7 +1151,7 @@
       const totalOutBytes = await writer.finalize();
       await flushWrites();
       await writable.close();
-      return { outBytes: totalOutBytes, parts: 1, skippedJunk };
+      return { outBytes: totalOutBytes, parts: 1, skipped };
     } catch (err) {
       try { await writable.abort(); } catch (e) {}
       throw err;
@@ -959,9 +1162,10 @@
     const base = srcFile.name.replace(/\.zip$/i, "");
     const files = parsedInfo.entries.filter((e) => !e.isDir);
     const partLimit = settings.partBytes;
+    const budgetCtx = makeBudgetContext();
     let partIdx = 1;
     let totalOutBytes = 0;
-    let skippedJunk = 0;
+    let skipped = 0;
     let processedBytes = 0;
 
     let chunks = [];
@@ -983,14 +1187,14 @@
     for (let i = 0; i < files.length; i++) {
       if (cancelFlag) throw new Error("Cancelled by user");
       const e = files[i];
-      if (e.compSize > 1950 * 1024 * 1024) {
+      if (!excludedPaths.has(e.name) && e.compSize > 1950 * 1024 * 1024) {
         throw new Error(`"${e.name}" (${formatSize(e.compSize)}) exceeds 1.9 GB browser download part limit — switch Save Target to "1 Single ZIP to Disk (Up to 25 GB)".`);
       }
-      if (writer.entries.length > 0 && writer.offset + Math.min(e.compSize, e.uncompSize) > partLimit) {
+      if (!excludedPaths.has(e.name) && writer.entries.length > 0 && writer.offset + Math.min(e.compSize, e.uncompSize) > partLimit) {
         await flushPart();
       }
-      const written = await writeEntryToSink(writer, e);
-      if (written === -1) skippedJunk++;
+      const written = await writeEntryToSink(writer, e, budgetCtx);
+      if (written === -1) skipped++;
       processedBytes += e.compSize;
 
       if (i === 0 || i === files.length - 1 || i % 10 === 0) {
@@ -1001,7 +1205,7 @@
       }
     }
     await flushPart();
-    return { outBytes: totalOutBytes, parts: partIdx - 1, skippedJunk };
+    return { outBytes: totalOutBytes, parts: partIdx - 1, skipped };
   }
 
   async function startCompress() {
@@ -1030,10 +1234,10 @@
       $("#zc-bar").style.width = "100%";
       renderStats();
       const summary = `Done in ${elapsed}s! ${formatSize(srcFile.size)} → ${formatSize(res.outBytes)}` +
-        (savedBytes > 0 ? ` (saved ${formatSize(savedBytes)} / ${savedPct}%)` : "") +
+        (savedBytes > 0 ? ` (saved ${formatSize(savedBytes)} / ${savedPct}%↓)` : "") +
         (res.parts > 1 ? ` across ${res.parts} ZIP parts.` : ".");
       setStatus(summary);
-      logLine(summary + (res.skippedJunk ? ` Stripped ${res.skippedJunk} junk files.` : ""));
+      logLine(summary + (res.skipped ? ` Skipped ${res.skipped} junk/excluded files.` : ""));
       toast(summary, "ok");
       MF.stats.record(parsedInfo.fileCount, savedBytes);
     } catch (err) {
@@ -1059,11 +1263,14 @@
     srcFile = null;
     parsedInfo = null;
     lastSavedInfo = null;
+    excludedPaths.clear();
     $("#zc-bar").style.width = "0%";
     $("#zc-log").replaceChildren();
     renderStats();
+    updateFeasibilityBanner();
     renderFileInspector();
     refreshControlStates();
+    syncTargetSizeInput();
     setStatus("Ready. Drop any ZIP archive up to 25 GB max.");
   }
 
@@ -1072,9 +1279,58 @@
       $("#zc-modes").replaceChildren(...MODES.map((m) => el("button", {
         class: "chip" + (settings.mode === m.id ? " on" : ""),
         type: "button",
-        onclick: () => { settings.mode = m.id; saveSettings(); paintModes(); refreshControlStates(); },
+        onclick: () => {
+          settings.mode = m.id;
+          saveSettings();
+          paintModes();
+          renderStats();
+          updateFeasibilityBanner();
+          refreshControlStates();
+        },
       }, m.label)));
     };
+
+    const paintTargetPcts = () => {
+      const host = $("#zc-target-pcts");
+      if (!host) return;
+      host.replaceChildren(...TARGET_PCTS.map((p) => el("button", {
+        class: "chip" + (Number(settings.shrinkPct) === p.id ? " on" : ""),
+        type: "button",
+        onclick: () => {
+          settings.shrinkPct = p.id;
+          saveSettings();
+          syncTargetUI();
+        },
+      }, p.label)));
+    };
+
+    const paintTargetUnits = () => {
+      const host = $("#zc-target-units");
+      if (!host) return;
+      host.replaceChildren(...TARGET_UNITS.map((u) => el("button", {
+        class: "chip" + (settings.targetUnit === u.id ? " on" : ""),
+        type: "button",
+        onclick: () => {
+          settings.targetUnit = u.id;
+          saveSettings();
+          paintTargetUnits();
+          syncTargetSizeInput();
+        },
+      }, u.label)));
+    };
+
+    const syncTargetUI = () => {
+      paintTargetPcts();
+      paintTargetUnits();
+      const pct = clamp(Number(settings.shrinkPct) || 50, 5, 90);
+      if ($("#zc-pct-range")) $("#zc-pct-range").value = String(pct);
+      if ($("#zc-pct-val")) $("#zc-pct-val").textContent = `${pct}% ↓ (Keep ${100 - pct}%)`;
+      syncTargetSizeInput();
+      renderStats();
+      updateFeasibilityBanner();
+      refreshControlStates();
+    };
+
     const paintFmts = () => {
       $("#zc-img-fmts").replaceChildren(...IMG_FMTS.map((f) => el("button", {
         class: "chip" + (settings.imgFmt === f.id ? " on" : ""),
@@ -1107,42 +1363,73 @@
     };
 
     paintModes();
+    paintTargetPcts();
+    paintTargetUnits();
     paintTargets();
     paintFmts();
     paintDims();
     paintParts();
 
+    if ($("#zc-pct-range")) {
+      $("#zc-pct-range").value = String(clamp(Number(settings.shrinkPct) || 50, 5, 90));
+      $("#zc-pct-val").textContent = `${settings.shrinkPct}% ↓ (Keep ${100 - settings.shrinkPct}%)`;
+    }
+    syncTargetSizeInput();
     $("#zc-q").value = settings.imgQuality;
     $("#zc-q-val").textContent = `${settings.imgQuality}%`;
+    $("#zc-junk").checked = !!settings.skipJunk;
+    $("#zc-skip-def").checked = !!settings.skipDeflated;
+  }
+
+  function bindStaticControls() {
+    $("#zc-pct-range")?.addEventListener("input", (e) => {
+      settings.shrinkPct = clamp(Number(e.target.value), 5, 90);
+      saveSettings();
+      $("#zc-pct-val").textContent = `${settings.shrinkPct}% ↓ (Keep ${100 - settings.shrinkPct}%)`;
+      for (const b of document.querySelectorAll("#zc-target-pcts .chip")) {
+        b.classList.toggle("on", b.textContent.startsWith(`${settings.shrinkPct}%`));
+      }
+      syncTargetSizeInput();
+      renderStats();
+      updateFeasibilityBanner();
+      refreshControlStates();
+    });
+
+    $("#zc-target-val")?.addEventListener("input", (e) => {
+      if (!srcFile) return;
+      const val = Number(e.target.value);
+      if (!isFinite(val) || val <= 0) return;
+      const unitObj = TARGET_UNITS.find((u) => u.id === settings.targetUnit) || TARGET_UNITS[0];
+      const targetBytes = val * unitObj.factor;
+      settings.shrinkPct = clamp(Math.round((1 - targetBytes / srcFile.size) * 100), 5, 90);
+      saveSettings();
+      $("#zc-pct-range").value = String(settings.shrinkPct);
+      $("#zc-pct-val").textContent = `${settings.shrinkPct}% ↓ (Keep ${100 - settings.shrinkPct}%)`;
+      for (const b of document.querySelectorAll("#zc-target-pcts .chip")) {
+        b.classList.toggle("on", b.textContent.startsWith(`${settings.shrinkPct}%`));
+      }
+      renderStats();
+      updateFeasibilityBanner();
+      refreshControlStates();
+    });
+
     $("#zc-q").addEventListener("input", (e) => {
       settings.imgQuality = Number(e.target.value);
       $("#zc-q-val").textContent = `${settings.imgQuality}%`;
       saveSettings();
     });
-
-    $("#zc-junk").checked = !!settings.skipJunk;
-    $("#zc-junk").addEventListener("change", (e) => { settings.skipJunk = e.target.checked; saveSettings(); });
-
-    $("#zc-skip-def").checked = !!settings.skipDeflated;
+    $("#zc-junk").addEventListener("change", (e) => {
+      settings.skipJunk = e.target.checked;
+      saveSettings();
+      updateFeasibilityBanner();
+    });
     $("#zc-skip-def").addEventListener("change", (e) => { settings.skipDeflated = e.target.checked; saveSettings(); });
-
-    const refreshControls = () => {
-      paintModes();
-      paintTargets();
-      paintFmts();
-      paintDims();
-      paintParts();
-      $("#zc-q").value = settings.imgQuality;
-      $("#zc-q-val").textContent = `${settings.imgQuality}%`;
-      $("#zc-junk").checked = !!settings.skipJunk;
-      $("#zc-skip-def").checked = !!settings.skipDeflated;
-      refreshControlStates();
-    };
 
     MF.renderPresetBar($("#zc-presets"), {
       scope: "zip_compressor",
       getData: () => ({
         mode: settings.mode,
+        shrinkPct: settings.shrinkPct,
         imgFmt: settings.imgFmt,
         imgQuality: settings.imgQuality,
         maxDim: settings.maxDim,
@@ -1152,14 +1439,19 @@
       applyData: (data) => {
         Object.assign(settings, data);
         saveSettings();
-        refreshControls();
+        renderControls();
+        renderStats();
+        updateFeasibilityBanner();
+        refreshControlStates();
       },
     });
   }
 
   function mount() {
     renderControls();
+    bindStaticControls();
     renderStats();
+    updateFeasibilityBanner();
     refreshControlStates();
 
     const pick = async () => {
