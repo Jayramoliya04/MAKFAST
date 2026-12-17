@@ -311,7 +311,6 @@
       $("#psec-copy").addEventListener("change", (e) => { settings.allowCopying = e.target.checked; saveSettings(); });
 
       MF.dropZone($("#psec-drop"), inspectIncomingPdf);
-      MF.registerReceiver("pdf-security", "pdf", inspectIncomingPdf);
       renderAll();
     },
     onKey(e) {
@@ -319,4 +318,5 @@
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "o") { e.preventDefault(); $("#psec-open").click(); }
     },
   });
+  MF.registerReceiver("pdf-security", "pdf", inspectIncomingPdf);
 })();

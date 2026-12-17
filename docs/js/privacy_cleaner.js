@@ -697,9 +697,9 @@
       });
 
       MF.dropZone($("#pc-drop"), addFiles);
-      MF.registerReceiver("privacy-cleaner", "both", addFiles);
       paintChips();
       render();
     },
   });
+  MF.registerReceiver("privacy-cleaner", "both", addFiles);
 })();

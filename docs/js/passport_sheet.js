@@ -289,7 +289,6 @@
       });
 
       MF.dropZone($("#pp-drop"), openPhoto);
-      MF.registerReceiver("passport-sheet", "image", (files) => files[0] && openPhoto([files[0]]));
       paintAll();
     },
     onKey(e) {
@@ -297,4 +296,5 @@
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "o") { e.preventDefault(); $("#pp-open").click(); }
     },
   });
+  MF.registerReceiver("passport-sheet", "image", (files) => files[0] && openPhoto([files[0]]));
 })();

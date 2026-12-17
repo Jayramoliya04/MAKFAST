@@ -310,4 +310,5 @@
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "o") { e.preventDefault(); $("#vs-open").click(); }
     },
   });
+  MF.registerReceiver("video-studio", "video", loadVideoFiles);
 })();

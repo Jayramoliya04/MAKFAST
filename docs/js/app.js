@@ -1017,9 +1017,14 @@
   function routeIncomingFiles(files, verb) {
     const imgs = files.filter(MF.isImage);
     const pdfs = files.filter(MF.isPdf);
+    const vids = files.filter((f) => /^video\//i.test(f.type) || /\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(f.name));
     const heics = files.filter((f) => /^image\/hei[cf]$/i.test(f.type) || /\.(heic|heif)$/i.test(f.name));
     if (heics.length) {
       MF.sendTo("image-converter", heics, verb);
+      return;
+    }
+    if (vids.length) {
+      MF.sendTo("video-studio", vids, verb);
       return;
     }
     const rec = receivers[current];
@@ -1521,12 +1526,72 @@
     });
   }
 
+  function initStartupSplash() {
+    const splash = $("#intro-splash");
+    if (!splash) return;
+    const video = $("#intro-video");
+    const skipBtn = $("#intro-skip");
+
+    const reduce = document.documentElement.dataset.motion === "off" ||
+      (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (reduce) {
+      splash.remove();
+      return;
+    }
+
+    let closed = false;
+    let tAuto = 0;
+    let tHard = 0;
+    const dismiss = () => {
+      if (closed) return;
+      closed = true;
+      clearTimeout(tAuto);
+      clearTimeout(tHard);
+      document.removeEventListener("keydown", onKey, true);
+      splash.classList.add("is-done");
+      setTimeout(() => {
+        if (video) { try { video.pause(); video.removeAttribute("src"); video.load(); } catch (e) {} }
+        splash.remove();
+      }, 460);
+    };
+
+    const onKey = (e) => {
+      if (e.key === "Escape" || e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        e.stopPropagation();
+        dismiss();
+      }
+    };
+    document.addEventListener("keydown", onKey, true);
+    if (skipBtn) skipBtn.addEventListener("click", dismiss);
+    splash.addEventListener("click", (e) => { if (e.target === splash || e.target === video) dismiss(); });
+
+    if (video) {
+      video.muted = true;
+      video.addEventListener("ended", dismiss);
+      video.addEventListener("error", dismiss);
+      const p = video.play();
+      if (p && typeof p.catch === "function") p.catch(() => dismiss());
+    }
+    // Fade smoothly right as the 2.0s reveal settles
+    tAuto = setTimeout(dismiss, 2250);
+    tHard = setTimeout(dismiss, 3200);
+  }
+
   // tools register in their own files; route once everything has loaded
   window.addEventListener("DOMContentLoaded", () => {
+    initStartupSplash();
     initSettingsControls();
     renderLocalStats();
     for (const btn of $$("#install-btn, #st-install-btn")) btn.addEventListener("click", triggerInstall);
     if ($("#cmd-trigger")) $("#cmd-trigger").addEventListener("click", MF.openCommandPalette);
+    if ($("#home-drop-hub")) MF.dropZone($("#home-drop-hub"), (files) => routeIncomingFiles(files, "Dropped"));
+    if ($("#home-browse-any")) {
+      $("#home-browse-any").addEventListener("click", async () => {
+        const files = await MF.pickFiles({ accept: "image/*,.pdf,.heic,.heif,.svg,.ico,video/*", multiple: true });
+        if (files.length) routeIncomingFiles(files, "Opened");
+      });
+    }
     if ($("#st-reset-stats")) {
       $("#st-reset-stats").addEventListener("click", () => {
         MF.stats.reset();

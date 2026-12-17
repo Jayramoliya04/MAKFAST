@@ -554,9 +554,9 @@
       if ($("#te-ocr-banner-btn")) $("#te-ocr-banner-btn").addEventListener("click", runOcrPages);
 
       MF.dropZone($("#te-drop"), openPdfFiles);
-      MF.registerReceiver("pdf-text", "pdf", openPdfFiles);
       paintChips();
       renderAll();
     },
   });
+  MF.registerReceiver("pdf-text", "pdf", openPdfFiles);
 })();

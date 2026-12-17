@@ -666,7 +666,6 @@
       });
 
       MF.dropZone($("#bg-drop"), addFiles);
-      MF.registerReceiver("bg-remover", "image", addFiles);
       renderAll();
     },
     onKey(e) {
@@ -674,4 +673,5 @@
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "o") { e.preventDefault(); $("#bg-open").click(); }
     },
   });
+  MF.registerReceiver("bg-remover", "image", addFiles);
 })();
