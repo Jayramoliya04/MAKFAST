@@ -1,6 +1,6 @@
 /* Offline support: cache the whole app on first visit, then serve it from the
    cache. Bump VERSION whenever any file changes so visitors get the update. */
-const VERSION = "makfast-v3.9.2";
+const VERSION = "makfast-v3.9.3";
 const FILES = [
   "./", "index.html", "manifest.webmanifest",
   "css/app.css?v=3.9.2",
