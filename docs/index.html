@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/cropper.min.css">
-<link rel="stylesheet" href="css/app.css?v=3.6.5">
+<link rel="stylesheet" href="css/app.css?v=3.7.0">
 <script>
   // apply saved theme, motion & accent glow before paint
   try {
@@ -75,6 +75,7 @@
     <symbol id="i-grid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="8" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></g></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/></g></symbol>
     <symbol id="i-video" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="15" height="14" rx="2.5"/><path d="m17 10 5-3v10l-5-3Z"/></g></symbol>
+    <symbol id="i-zip" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M10 9h2M12 12h-2M10 15h2M11 18v2"/></g></symbol>
     <symbol id="i-send" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m22 2-7 20-4-9-9-4Z"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></symbol>
@@ -119,6 +120,7 @@
       <a href="#/privacy-cleaner" data-page="privacy-cleaner" style="--tool: var(--c-privacy)"><span class="ico"><svg width="18" height="18"><use href="#i-shield"/></svg></span>Privacy Cleaner</a>
       <a href="#/image-converter" data-page="image-converter" style="--tool: var(--c-imgconvert)"><span class="ico"><svg width="18" height="18"><use href="#i-convert"/></svg></span>Image Converter</a>
       <a href="#/video-studio" data-page="video-studio" style="--tool: var(--c-videostudio)"><span class="ico"><svg width="18" height="18"><use href="#i-video"/></svg></span>Video Studio</a>
+      <a href="#/zip-compressor" data-page="zip-compressor" style="--tool: var(--c-zipcompress)"><span class="ico"><svg width="18" height="18"><use href="#i-zip"/></svg></span>ZIP Compressor</a>
       <a href="#/watermark" data-page="watermark" style="--tool: var(--c-studio)"><span class="ico"><svg width="18" height="18"><use href="#i-studio"/></svg></span>Watermark Studio</a>
       <a href="#/crop" data-page="crop" style="--tool: var(--c-cropper)"><span class="ico"><svg width="18" height="18"><use href="#i-crop"/></svg></span>Image Crop</a>
     </nav>
@@ -127,7 +129,7 @@
       <button class="btn small block" type="button" id="cmd-trigger"><svg width="14" height="14"><use href="#i-search"/></svg>Quick Search (Ctrl+K)</button>
       <button class="btn primary small block" type="button" id="install-btn" hidden><svg width="14" height="14"><use href="#i-download"/></svg>Install App</button>
       <a class="btn block settings-link" href="#/settings" data-page="settings"><svg width="16" height="16"><use href="#i-settings"/></svg>Settings</a>
-      <div class="ver">v3.4 · 18 TOOLS</div>
+      <div class="ver">v3.7 · 19 TOOLS</div>
     </div>
   </aside>
 
@@ -157,20 +159,20 @@
             <div class="hub-prism" aria-hidden="true"><svg width="26" height="26"><use href="#i-upload"/></svg></div>
             <div>
               <b>Quick Drop &amp; Launch</b>
-              <span>Drop any Photo, PDF, HEIC, or Video clip here</span>
+              <span>Drop any Photo, PDF, HEIC, ZIP, or Video clip here</span>
             </div>
           </div>
           <div class="hub-formats">
             <span class="pill">JPG · PNG · HEIC</span>
             <span class="pill">PDF · OCR · LOCK</span>
-            <span class="pill">MP4 · REELS · GIF</span>
+            <span class="pill">ZIP ≤25GB · MP4</span>
           </div>
           <div class="hub-actions">
             <button class="btn primary small" type="button" id="home-browse-any"><svg width="14" height="14"><use href="#i-folder"/></svg>Browse Any File</button>
             <span class="hint" style="margin:0">or press <b>Ctrl+V</b> anywhere</span>
           </div>
           <div class="hub-badges">
-            <span><i>●</i> 18 Tools</span>
+            <span><i>●</i> 19 Tools</span>
             <span><i>●</i> 100% On-Device</span>
             <span><i>●</i> Zero Uploads</span>
           </div>
@@ -178,10 +180,10 @@
       </div>
       <div class="home-bar glass">
         <div class="chips" id="home-filter">
-          <button class="chip on" type="button" data-cat="all">All (18)</button>
+          <button class="chip on" type="button" data-cat="all">All (19)</button>
           <button class="chip" type="button" data-cat="pdf">PDF Tools (10)</button>
           <button class="chip" type="button" data-cat="image">Image Tools (8)</button>
-          <button class="chip" type="button" data-cat="video">Video (1)</button>
+          <button class="chip" type="button" data-cat="archive">ZIP / Video (2)</button>
         </div>
         <input class="field home-search" id="home-search" type="search" placeholder="Search tools… (Ctrl+K)" aria-label="Search tools">
       </div>
@@ -246,9 +248,13 @@
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-convert"/></svg></div><span class="mod">HEIC + MORE</span></div>
           <h3>Image Converter</h3><p>Convert HEIC, PNG, JPG, WEBP, SVG, BMP &amp; ICO to your target format.</p><span class="open">OPEN ▶</span>
         </a>
-        <a class="tile glass" href="#/video-studio" data-cat="video" style="--tool: var(--c-videostudio); --i: 14">
+        <a class="tile glass" href="#/video-studio" data-cat="archive video" style="--tool: var(--c-videostudio); --i: 14">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-video"/></svg></div><span class="mod">REELS · WASM</span></div>
           <h3>Reels Video Studio</h3><p>Compress MP4, crop 9:16 Reels, convert Video → GIF or MP3 in browser.</p><span class="open">OPEN ▶</span>
+        </a>
+        <a class="tile glass" href="#/zip-compressor" data-cat="archive" style="--tool: var(--c-zipcompress); --i: 15">
+          <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-zip"/></svg></div><span class="mod">UP TO 25 GB</span></div>
+          <h3>ZIP Compressor</h3><p>Shrink large ZIPs up to 25 GB via streaming DEFLATE, photo shrink, or split parts.</p><span class="open">OPEN ▶</span>
         </a>
         <a class="tile glass" href="#/watermark" data-cat="image" style="--tool: var(--c-studio); --i: 15">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-studio"/></svg></div><span class="mod">MODULE 09</span></div>
@@ -259,7 +265,7 @@
           <h3>Image Crop</h3><p>Crop a folder of images one by one, fast.</p><span class="open">OPEN ▶</span>
         </a>
       </div>
-      <div class="home-empty" id="home-no-match" hidden>No matching tools found. Clear the search box to see all 18 tools.</div>
+      <div class="home-empty" id="home-no-match" hidden>No matching tools found. Clear the search box to see all 19 tools.</div>
       <div class="hints"><span>▸ Drag &amp; drop files anywhere</span><span>▸ Ctrl+V paste images/PDFs</span><span>▸ Ctrl+K quick launcher</span><span>▸ Alt+1…0 quick switch</span></div>
     </section>
 
@@ -1604,6 +1610,81 @@
       </div>
     </section>
 
+    <!-- ZIP COMPRESSOR (UP TO 25 GB ENGINE) ------------------------------ -->
+    <section class="page" data-page="zip-compressor">
+      <header class="page-head">
+        <div>
+          <div class="tag">// MODULE 19 · UP TO 25 GB ZIP64 STREAMING</div>
+          <h1 class="grad-text">ZIP Archive Compressor</h1>
+          <p>Compress ZIP archives up to 25 GB locally with O(1) memory streaming, embedded photo shrink, or split parts.</p>
+        </div>
+        <div class="actions">
+          <button class="btn primary" type="button" id="zc-open"><svg width="16" height="16"><use href="#i-folder"/></svg>Choose ZIP</button>
+          <button class="btn danger" type="button" id="zc-clear" disabled><svg width="15" height="15"><use href="#i-x"/></svg>Clear</button>
+        </div>
+      </header>
+
+      <div class="stats">
+        <div class="stat glass" style="--c: var(--c-zipcompress)"><i class="dot"></i><div><b id="zc-stat-in">—</b><span>Input ZIP Size</span></div></div>
+        <div class="stat glass" style="--c: var(--info)"><i class="dot"></i><div><b id="zc-stat-files">0</b><span>Files Inside</span></div></div>
+        <div class="stat glass" style="--c: var(--warning)"><i class="dot"></i><div><b id="zc-stat-ratio">—</b><span>Archive Packing</span></div></div>
+        <div class="stat glass" style="--c: var(--success)"><i class="dot"></i><div><b id="zc-stat-out">—</b><span>Output / Photos</span></div></div>
+      </div>
+
+      <div class="tool-body left">
+        <div class="panel glass" style="overflow:auto">
+          <div id="zc-presets"></div>
+
+          <span class="label">1. Compression Mode</span>
+          <div class="chips" id="zc-modes" style="margin-bottom:10px"></div>
+
+          <div id="zc-img-opts">
+            <span class="label">2. Shrink Images Inside ZIP (WebP / JPG)</span>
+            <div class="chips" id="zc-img-fmts" style="margin-bottom:8px"></div>
+            <div class="chips" id="zc-img-dims" style="margin-bottom:10px"></div>
+            <div class="row" style="margin-bottom:4px">
+              <span class="label" style="margin:0">Photo Quality</span>
+              <span class="pill" id="zc-q-val">80%</span>
+            </div>
+            <input type="range" id="zc-q" min="50" max="95" value="80" style="width:100%; margin-bottom:12px">
+          </div>
+
+          <span class="label">3. Save Target</span>
+          <div class="chips" id="zc-targets" style="margin-bottom:8px"></div>
+          <div id="zc-part-opts" hidden style="margin-bottom:12px">
+            <span class="label">Max Size Per ZIP Part</span>
+            <div class="chips" id="zc-part-sizes"></div>
+          </div>
+
+          <label class="check" style="margin-bottom:8px"><input type="checkbox" id="zc-junk" checked>Remove junk files (__MACOSX, .DS_Store, Thumbs.db)</label>
+          <label class="check" style="margin-bottom:14px"><input type="checkbox" id="zc-skip-def" checked>Fast pass-through for already-compressed non-images</label>
+
+          <div class="progress" style="margin-top:auto"><i id="zc-bar"></i></div>
+          <div class="status" id="zc-status">Ready. Drop any ZIP archive up to 25 GB max.</div>
+          <div class="row" style="margin-top:10px; gap:8px">
+            <button class="btn primary grow" type="button" id="zc-run" disabled>Compress &amp; Save ZIP Directly to Disk</button>
+            <button class="btn danger" type="button" id="zc-stop" hidden>Stop</button>
+          </div>
+        </div>
+
+        <div class="panel glass flush" style="display:flex; flex-direction:column">
+          <div class="drop" id="zc-drop" style="border:0; border-radius:0; flex:1; min-height:290px">
+            <div class="empty" id="zc-empty">
+              <svg class="big" width="48" height="48"><use href="#i-zip"/></svg>
+              <h3>Drop your ZIP archive here (up to 25 GB max)</h3>
+              <p>Supports ZIP &amp; ZIP64 files up to 25 GB (files over 25 GB are blocked). Streams directly to disk without crashing.</p>
+              <button class="btn primary" type="button" id="zc-open2" style="margin-top:12px"><svg width="16" height="16"><use href="#i-folder"/></svg>Browse ZIP File</button>
+            </div>
+            <div class="queue" id="zc-list" hidden></div>
+          </div>
+          <div style="padding:10px 14px; border-top:1px solid var(--line)">
+            <span class="label" style="margin:0 0 6px">Activity Log</span>
+            <div class="log" id="zc-log" style="max-height:110px"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- SETTINGS ------------------------------------------------------ -->
     <section class="page" data-page="settings">
       <header class="page-head">
@@ -1695,6 +1776,7 @@
     <a href="#/privacy-cleaner" data-page="privacy-cleaner" style="--tool: var(--c-privacy)"><span class="ico"><svg width="20" height="20"><use href="#i-shield"/></svg></span>Privacy</a>
     <a href="#/image-converter" data-page="image-converter" style="--tool: var(--c-imgconvert)"><span class="ico"><svg width="20" height="20"><use href="#i-convert"/></svg></span>Convert</a>
     <a href="#/video-studio" data-page="video-studio" style="--tool: var(--c-videostudio)"><span class="ico"><svg width="20" height="20"><use href="#i-video"/></svg></span>Video</a>
+    <a href="#/zip-compressor" data-page="zip-compressor" style="--tool: var(--c-zipcompress)"><span class="ico"><svg width="20" height="20"><use href="#i-zip"/></svg></span>ZIP 25GB</a>
     <a href="#/watermark" data-page="watermark" style="--tool: var(--c-studio)"><span class="ico"><svg width="20" height="20"><use href="#i-studio"/></svg></span>Studio</a>
     <a href="#/crop" data-page="crop" style="--tool: var(--c-cropper)"><span class="ico"><svg width="20" height="20"><use href="#i-crop"/></svg></span>Crop</a>
   </nav>
@@ -1713,7 +1795,7 @@
 <script src="vendor/pdf-lib.min.js"></script>
 <script src="vendor/pdf.min.js"></script>
 <script src="vendor/cropper.min.js"></script>
-<script src="js/app.js?v=3.6.5"></script>
+<script src="js/app.js?v=3.7.4"></script>
 <script src="js/motion.js?v=3.4.0"></script>
 <script src="js/compressor.js?v=3.4.0"></script>
 <script src="js/img_resizer.js?v=3.4.0"></script>
@@ -1731,6 +1813,7 @@
 <script src="js/privacy_cleaner.js?v=3.5.1"></script>
 <script src="js/img_convert.js?v=3.4.0"></script>
 <script src="js/video_studio.js?v=3.5.1"></script>
+<script src="js/zip_compressor.js?v=3.7.4"></script>
 <script src="js/img_studio.js?v=3.4.0"></script>
 <script src="js/crop.js?v=3.4.0"></script>
 </body>

@@ -120,6 +120,7 @@
     for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
     return c >>> 0;
   }
+  MF.crc32Update = crc32Update;
 
   function dedupeZipEntries(items) {
     const used = new Set();
@@ -745,6 +746,7 @@
     "privacy-cleaner": { name: "Privacy Cleaner", desc: "Strip EXIF, GPS location, camera & PDF metadata", icon: "#i-shield", color: "var(--c-privacy)", kind: "image", kinds: ["image", "pdf"] },
     "image-converter": { name: "Image Converter", desc: "Convert HEIC, JPG, PNG, WEBP, BMP, SVG & ICO", icon: "#i-convert", color: "var(--c-imgconvert)", kind: "image" },
     "video-studio": { name: "Reels Video Studio", desc: "Compress MP4, 9:16 Reels crop, Video → GIF / MP3", icon: "#i-video", color: "var(--c-videostudio)", kind: "video" },
+    "zip-compressor": { name: "ZIP Compressor (25GB)", desc: "Shrink ZIP files up to 25 GB via streaming DEFLATE, photo shrink or split", icon: "#i-zip", color: "var(--c-zipcompress)", kind: "archive" },
     watermark: { name: "Watermark Studio", desc: "Text/logo watermarks, scan filters & corners", icon: "#i-studio", color: "var(--c-studio)", kind: "image" },
     crop: { name: "Image Crop", desc: "Crop images one by one with preset ratios", icon: "#i-crop", color: "var(--c-cropper)", kind: "image" },
   };
@@ -970,7 +972,7 @@
     setTimeout(() => {
       const rec = receivers[targetId];
       if (!rec) return;
-      rec.receive(files);
+      if (rec.receive(files) === false) return;
       const name = TOOL_META[targetId]?.name || targetId;
       MF.toast(`${verb} ${files.length} file${files.length === 1 ? "" : "s"} into ${name}.`, "ok");
     }, 50);
@@ -1018,7 +1020,12 @@
     const imgs = files.filter(MF.isImage);
     const pdfs = files.filter(MF.isPdf);
     const vids = files.filter((f) => /^video\//i.test(f.type) || /\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(f.name));
+    const zips = files.filter((f) => /\.zip$/i.test(f.name) || /^application\/(x-)?zip/i.test(f.type));
     const heics = files.filter((f) => /^image\/hei[cf]$/i.test(f.type) || /\.(heic|heif)$/i.test(f.name));
+    if (zips.length) {
+      MF.sendTo("zip-compressor", zips, verb);
+      return;
+    }
     if (heics.length) {
       MF.sendTo("image-converter", heics, verb);
       return;
@@ -1396,6 +1403,7 @@
       "privacy-cleaner": "Privacy Metadata Cleaner · MAKFAST",
       "image-converter": "Image & HEIC Converter · MAKFAST",
       "video-studio": "Reels Video Studio · MAKFAST",
+      "zip-compressor": "25GB ZIP Compressor · MAKFAST",
       watermark: "Watermark & Filters Studio · MAKFAST",
       crop: "Image Crop · MAKFAST",
       settings: "Settings · MAKFAST",
@@ -1588,7 +1596,7 @@
     if ($("#home-drop-hub")) MF.dropZone($("#home-drop-hub"), (files) => routeIncomingFiles(files, "Dropped"));
     if ($("#home-browse-any")) {
       $("#home-browse-any").addEventListener("click", async () => {
-        const files = await MF.pickFiles({ accept: "image/*,.pdf,.heic,.heif,.svg,.ico,video/*", multiple: true });
+        const files = await MF.pickFiles({ accept: "image/*,.pdf,.heic,.heif,.svg,.ico,video/*,.zip", multiple: true });
         if (files.length) routeIncomingFiles(files, "Opened");
       });
     }
