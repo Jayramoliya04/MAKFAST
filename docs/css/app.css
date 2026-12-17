@@ -1064,3 +1064,62 @@ img { max-width: 100%; }
   .toasts { left: 16px; right: 16px; bottom: 86px; align-items: stretch; }
   .compare { grid-template-columns: 1fr; }
 }
+
+/* ================================================================
+   3D glass menu icons (sidebar + mobile tab bar), on with <html data-icons="glass">
+   ================================================================ */
+.nav a, .tabbar a { perspective: 260px; }
+.nav a .ico, .tabbar a .ico {
+  --ico-light: color-mix(in srgb, var(--tool) 55%, #fff);
+  --ico-dark: color-mix(in srgb, var(--tool) 60%, #000);
+  --ico-deep: color-mix(in srgb, var(--tool) 38%, #000);
+  position: relative; flex: none; width: 28px; height: 28px; display: grid; place-items: center;
+  transition: transform .35s cubic-bezier(.2, 1.4, .4, 1), filter .25s;
+}
+.nav a .ico svg, .tabbar a .ico svg { position: relative; width: 16px; height: 16px; transition: transform .35s cubic-bezier(.2, 1.4, .4, 1); }
+
+/* ---- Style 1: GLASS — frosted glass card, tilted in 3D, with a solid
+        extruded glyph floating above it ---- */
+:root[data-icons="glass"] .nav a .ico, :root[data-icons="glass"] .tabbar a .ico {
+  transform-style: preserve-3d; color: var(--tool);
+  transform: rotateX(16deg) rotateY(-16deg);
+}
+:root[data-icons="glass"] .nav a .ico::before, :root[data-icons="glass"] .tabbar a .ico::before {
+  content: ""; position: absolute; inset: 0; border-radius: 9px;
+  background:
+    linear-gradient(140deg, rgba(255, 255, 255, .55) 0%, rgba(255, 255, 255, .08) 45%, transparent 60%),
+    linear-gradient(160deg, color-mix(in srgb, var(--tool) 38%, transparent), color-mix(in srgb, var(--tool) 12%, transparent));
+  border: 1px solid color-mix(in srgb, var(--ico-light) 70%, transparent);
+  box-shadow: inset 0 0 8px rgba(255, 255, 255, .18), 0 10px 14px -6px color-mix(in srgb, var(--tool) 70%, transparent), 0 14px 18px -10px rgba(0, 0, 0, .7);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+:root[data-icons="glass"] .nav a .ico svg, :root[data-icons="glass"] .tabbar a .ico svg {
+  transform: translateZ(9px);
+  color: color-mix(in srgb, var(--tool) 35%, #fff);
+  filter:
+    drop-shadow(.7px .7px 0 var(--ico-dark)) drop-shadow(.7px .7px 0 var(--ico-dark))
+    drop-shadow(.7px .7px 0 var(--ico-deep)) drop-shadow(0 0 5px color-mix(in srgb, var(--tool) 80%, transparent));
+}
+:root[data-icons="glass"] .nav a:hover .ico, :root[data-icons="glass"] .nav a.active .ico,
+:root[data-icons="glass"] .tabbar a:hover .ico, :root[data-icons="glass"] .tabbar a.active .ico {
+  transform: rotateX(0deg) rotateY(0deg) scale(1.1);
+}
+:root[data-icons="glass"] .nav a:hover .ico svg, :root[data-icons="glass"] .nav a.active .ico svg,
+:root[data-icons="glass"] .tabbar a:hover .ico svg, :root[data-icons="glass"] .tabbar a.active .ico svg {
+  transform: translateZ(16px) scale(1.12); color: #fff;
+}
+
+:root[data-icons="glass"] .nav a.active .ico { color: var(--tool); }
+:root[data-theme="light"][data-icons="glass"] .nav a .ico svg, :root[data-theme="light"][data-icons="glass"] .tabbar a .ico svg { color: var(--tool); filter: drop-shadow(.7px .7px 0 var(--ico-dark)) drop-shadow(.7px .7px 0 var(--ico-deep)) drop-shadow(0 3px 3px rgba(0, 0, 0, .25)); }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"])[data-icons="glass"] .nav a .ico svg, :root:not([data-theme="dark"])[data-icons="glass"] .tabbar a .ico svg { color: var(--tool); filter: drop-shadow(.7px .7px 0 var(--ico-dark)) drop-shadow(.7px .7px 0 var(--ico-deep)) drop-shadow(0 3px 3px rgba(0, 0, 0, .25)); }
+}
+
+@media (max-width: 760px) {
+  .tabbar a { gap: 5px; padding-top: 9px; }
+  :root[data-icons="glass"] .tabbar a .ico { width: 32px; height: 32px; }
+  :root[data-icons="glass"] .tabbar a .ico svg { width: 18px; height: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav a .ico, .tabbar a .ico, .nav a .ico svg, .tabbar a .ico svg { transition: none; }
+}
