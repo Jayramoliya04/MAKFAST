@@ -1683,7 +1683,7 @@
 
     const startAutoTimer = () => {
       if (closed || tAuto) return;
-      tAuto = setTimeout(dismiss, 2150);
+      tAuto = setTimeout(dismiss, 3100);
     };
 
     const onKey = (e) => {
@@ -1708,7 +1708,7 @@
         if (p && typeof p.catch === "function") p.catch(() => dismiss());
       }
     }
-    tHard = setTimeout(dismiss, 3800);
+    tHard = setTimeout(dismiss, 4800);
   }
 
   // tools register in their own files; route once everything has loaded
