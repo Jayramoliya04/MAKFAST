@@ -346,42 +346,53 @@ img { max-width: 100%; }
     inset 0 2px 3px rgba(255,255,255,0.85),
     inset 0 -4px 12px color-mix(in srgb, var(--accent-2) 60%, transparent);
 }
-.ripple {
-  position: absolute; border-radius: 50%; pointer-events: none; z-index: 4;
-  contain: layout style paint; will-change: transform, opacity;
+/* glass-fill click effect (motion.js). Only transform/opacity animate. */
+.gfx {
+  position: fixed; z-index: 55; overflow: hidden; pointer-events: none;
+  contain: strict; isolation: isolate;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 1px rgba(255, 255, 255, .22);
+  animation: gfxOut .62s linear forwards;
+}
+.gfx-fill {
+  position: absolute; border-radius: 50%; will-change: transform;
   background: radial-gradient(circle,
-    rgba(255, 255, 255, 0) 18%,
-    color-mix(in srgb, var(--cyan) 28%, rgba(255, 255, 255, 0.22)) 56%,
-    rgba(255, 255, 255, 0.68) 78%,
+    rgba(255, 255, 255, .30) 0%,
+    color-mix(in srgb, var(--accent) 20%, rgba(255, 255, 255, .16)) 62%,
+    rgba(255, 255, 255, .46) 93%,
     rgba(255, 255, 255, 0) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.52);
-  transform: translateZ(0) scale(0.12);
-  opacity: 0.92;
-  animation: rippleWave .48s cubic-bezier(.16, .84, .28, 1) forwards;
+  transform: scale(.04);
+  animation: gfxFill .42s cubic-bezier(.22, .9, .3, 1) forwards;
 }
-:root[data-theme="light"] .ripple {
+.gfx-sheen {
+  position: absolute; inset: -20% auto -20% 0; width: 55%; will-change: transform;
+  background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, .38) 48%, rgba(255, 255, 255, .08) 62%, transparent 100%);
+  transform: translateX(-120%) skewX(-18deg);
+  animation: gfxSheen .5s cubic-bezier(.4, .1, .2, 1) .1s forwards;
+}
+.gfx.gfx-cancel { animation: gfxOut .16s linear forwards; }
+:root[data-theme="light"] .gfx-fill {
   background: radial-gradient(circle,
-    color-mix(in srgb, var(--accent) 4%, transparent) 18%,
-    color-mix(in srgb, var(--accent) 26%, rgba(255, 255, 255, 0.42)) 56%,
-    rgba(255, 255, 255, 0.88) 78%,
+    color-mix(in srgb, var(--accent) 8%, rgba(255, 255, 255, .22)) 0%,
+    color-mix(in srgb, var(--accent) 20%, rgba(255, 255, 255, .20)) 62%,
+    color-mix(in srgb, var(--accent) 30%, rgba(255, 255, 255, .70)) 93%,
     transparent 100%);
-  border-color: color-mix(in srgb, var(--accent) 48%, rgba(255, 255, 255, 0.92));
 }
+:root[data-theme="light"] .gfx { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) .ripple {
+  :root:not([data-theme="dark"]) .gfx-fill {
     background: radial-gradient(circle,
-      color-mix(in srgb, var(--accent) 4%, transparent) 18%,
-      color-mix(in srgb, var(--accent) 26%, rgba(255, 255, 255, 0.42)) 56%,
-      rgba(255, 255, 255, 0.88) 78%,
+      color-mix(in srgb, var(--accent) 8%, rgba(255, 255, 255, .22)) 0%,
+      color-mix(in srgb, var(--accent) 20%, rgba(255, 255, 255, .20)) 62%,
+      color-mix(in srgb, var(--accent) 30%, rgba(255, 255, 255, .70)) 93%,
       transparent 100%);
-    border-color: color-mix(in srgb, var(--accent) 48%, rgba(255, 255, 255, 0.92));
   }
+  :root:not([data-theme="dark"]) .gfx { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
 }
-@keyframes rippleWave {
-  0% { transform: translateZ(0) scale(0.12); opacity: 0.95; }
-  65% { opacity: 0.52; }
-  100% { transform: translateZ(0) scale(2.05); opacity: 0; }
-}
+@keyframes gfxFill { to { transform: scale(1); } }
+@keyframes gfxSheen { to { transform: translateX(260%) skewX(-18deg); } }
+@keyframes gfxOut { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .gfx { display: none; } }
+:root[data-motion="off"] .gfx { display: none; }
 .chip { position: relative; overflow: hidden; }
 .nav a, .tabbar a, .accent-pill, .preset-chip, .ptile, .send-card, .cmd-item, .icon-btn, .te-page-btn, .imgitem, .intro-skip {
   position: relative; overflow: hidden;
