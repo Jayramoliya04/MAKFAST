@@ -614,8 +614,46 @@ img { max-width: 100%; }
 .icon-btn:hover { color: var(--text); border-color: var(--accent); }
 
 /* progress */
-.progress { height: 9px; border-radius: 99px; background: var(--glass-2); overflow: hidden; margin: 10px 0 8px; flex: none; }
-.progress > i { position: relative; overflow: hidden; display: block; height: 100%; width: 0; border-radius: inherit; background: var(--grad); box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 60%, transparent); transition: width .22s ease; }
+.progress {
+  height: 10px; border-radius: 99px; flex: none; margin: 10px 0 8px;
+  background: var(--input); border: 1px solid var(--rim);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .26);
+  overflow: hidden;
+}
+:root[data-theme="light"] .progress {
+  background: rgba(15, 23, 42, 0.12); border-color: rgba(15, 23, 42, 0.18);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, .14);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .progress {
+    background: rgba(15, 23, 42, 0.12); border-color: rgba(15, 23, 42, 0.18);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, .14);
+  }
+}
+.progress > i {
+  position: relative; overflow: hidden; display: block; height: 100%; width: 0; border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent) 0%, var(--cyan) 52%, var(--accent-2) 100%);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 75%, transparent), inset 0 1px 1px rgba(255, 255, 255, .65);
+  transition: width .22s ease;
+}
+.progress > i::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .52), transparent);
+  transform: translateX(-100%);
+  animation: progressShimmer 1.4s ease-in-out infinite;
+}
+.progress > i:not([style])::after,
+.progress > i[style=""]::after,
+.progress > i[style*="width: 0"]::after,
+.progress > i[style*="width:0"]::after,
+:root[data-motion="off"] .progress > i::after { animation: none; display: none; }
+@keyframes progressShimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(120%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress > i::after { animation: none; display: none; }
+}
 .spark-layer { position: fixed; right: 90px; bottom: 54px; z-index: 70; pointer-events: none; }
 .spark-layer i {
   position: absolute; width: 7px; height: 7px; border-radius: 50%;
