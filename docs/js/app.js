@@ -1363,6 +1363,49 @@
   MF.tool = function (id, def) { tools[id] = def; };
   let current = null;
 
+  function pinToolPanels(id) {
+    if (!id || id === "home" || id === "settings") return;
+    const page = $(`.page[data-page="${id}"]`);
+    if (!page) return;
+    for (const panel of $$(".tool-body > .panel:not(.flush)", page)) {
+      if (panel.dataset.pinnedFoot || panel.querySelector(":scope > .drop")) continue;
+      const children = Array.from(panel.children);
+      if (!children.length) continue;
+
+      const st = children.find((c) => c.classList.contains("status"));
+      let splitIdx = -1;
+      if (st) {
+        splitIdx = children.indexOf(st);
+        const prev = children[splitIdx - 1];
+        if (prev && prev.classList.contains("progress")) splitIdx--;
+      } else {
+        const last = children[children.length - 1];
+        if (last && (last.classList.contains("btn") || (last.tagName === "DIV" && !last.classList.contains("btn-grid") && !last.classList.contains("chips") && (last.style.marginTop === "auto" || last.querySelector(":scope > .btn.primary, :scope > .btn.block"))))) {
+          splitIdx = children.length - 1;
+        }
+      }
+      if (splitIdx <= 0) continue;
+
+      panel.dataset.pinnedFoot = "1";
+      panel.classList.add("has-foot");
+      const scrollBox = MF.el("div", { class: "panel-scroll" });
+      const footBox = MF.el("div", { class: "panel-foot" });
+      for (let i = 0; i < children.length; i++) {
+        const ch = children[i];
+        if (i < splitIdx) {
+          scrollBox.appendChild(ch);
+        } else {
+          if (ch.classList.contains("progress") || ch.classList.contains("status") || ch.classList.contains("btn") || ch.classList.contains("row") || ch.tagName === "DIV") {
+            ch.style.marginTop = "0";
+            ch.style.paddingTop = "0";
+          }
+          footBox.appendChild(ch);
+        }
+      }
+      panel.replaceChildren(scrollBox, footBox);
+    }
+  }
+
   function show(id) {
     if (!$$(".page").find((p) => p.dataset.page === id)) id = "home";
     if (id === current) return;
@@ -1383,6 +1426,7 @@
     }
     const t = tools[id];
     if (t && !t._mounted) { t._mounted = true; t.mount && t.mount(); }
+    pinToolPanels(id);
     if (t?.onShow) t.onShow();
     if ($("#main")) $("#main").scrollTop = 0;
     window.scrollTo(0, 0);

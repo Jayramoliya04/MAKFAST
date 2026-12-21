@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/cropper.min.css">
-<link rel="stylesheet" href="css/app.css?v=3.9.4">
+<link rel="stylesheet" href="css/app.css?v=3.9.6">
 <script>
   // apply saved theme, motion & accent glow before paint
   try {
@@ -335,8 +335,8 @@
           </div>
           <div class="progress"><i id="c-bar"></i></div>
           <div class="status" id="c-status">Ready. Choose images to compress.</div>
-          <span class="label" style="margin-top:10px">Activity log</span>
-          <div class="log" id="c-log"></div>
+          <span class="label" style="margin-top:10px" hidden>Activity log</span>
+          <div class="log" id="c-log" hidden></div>
         </div>
       </div>
     </section>
@@ -849,7 +849,7 @@
             <button class="btn danger small block" type="button" id="sp-del-item" style="margin-top:8px">Remove Selected Sign</button>
           </div>
 
-          <div class="status" id="sp-status" style="margin-top:auto; padding-top:12px">Ready.</div>
+          <div class="status" id="sp-status" style="margin-top:auto">Ready.</div>
           <button class="btn primary block" type="button" id="sp-save" disabled style="margin-top:10px">
             <svg width="16" height="16"><use href="#i-save"/></svg>Save Signed PDF
           </button>
@@ -1558,8 +1558,8 @@
               <div id="vs-out-media"></div>
               <p class="hint" id="vs-out-meta" style="margin-top:6px"></p>
             </div>
-            <span class="label" style="margin:0">FFmpeg Log</span>
-            <div class="log" id="vs-log" style="max-height:110px"></div>
+            <span class="label" style="margin:0" hidden>FFmpeg Log</span>
+            <div class="log" id="vs-log" hidden style="max-height:110px"></div>
           </div>
         </div>
       </div>
@@ -1704,7 +1704,7 @@
             </div>
             <div class="queue" id="zc-list" hidden></div>
           </div>
-          <div style="padding:10px 14px; border-top:1px solid var(--line)">
+          <div style="padding:10px 14px; border-top:1px solid var(--line)" hidden>
             <span class="label" style="margin:0 0 6px">Activity Log</span>
             <div class="log" id="zc-log" style="max-height:110px"></div>
           </div>
@@ -1890,8 +1890,8 @@
 <script defer src="vendor/pdf.min.js"></script>
 <script defer src="vendor/cropper.min.js"></script>
 <script defer src="vendor/qrcode.min.js"></script>
-<script defer src="js/app.js?v=3.8.2"></script>
-<script defer src="js/motion.js?v=3.7.5"></script>
+<script defer src="js/app.js?v=3.9.4"></script>
+<script defer src="js/motion.js?v=3.9.6"></script>
 <script defer src="js/compressor.js?v=3.4.0"></script>
 <script defer src="js/img_resizer.js?v=3.4.0"></script>
 <script defer src="js/passport_sheet.js?v=3.5.1"></script>

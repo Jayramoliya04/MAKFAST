@@ -135,22 +135,28 @@
     }
   }
 
-  /* ---------------------------------------------------------------- click ripples */
+  /* ---------------------------------------------------------------- global liquid glass click ripples */
+  const CLICK_TARGET = ".btn, .chip, .nav a, .tabbar a, .tile, .accent-pill, .preset-chip, .ptile, .send-card, .cmd-item, .icon-btn, .te-page-btn, .imgitem, .intro-skip";
   function initRipples() {
-    if (reducedMotion()) return;
     document.addEventListener("pointerdown", (e) => {
-      const btn = e.target.closest(".btn, .chip");
-      if (!btn || btn.disabled) return;
-      const r = btn.getBoundingClientRect();
-      const size = Math.max(r.width, r.height) * 1.4;
+      if (e.button > 0 || reducedMotion()) return;
+      const el = e.target.closest(CLICK_TARGET);
+      if (!el || el.disabled || el.getAttribute("aria-disabled") === "true") return;
+      const active = el.querySelectorAll(":scope > .ripple");
+      if (active.length >= 2) active[0].remove();
+      const r = el.getBoundingClientRect();
+      const size = Math.min(440, Math.max(r.width, r.height, 44) * 1.25);
       const span = document.createElement("span");
       span.className = "ripple";
+      span.setAttribute("aria-hidden", "true");
       span.style.width = span.style.height = size + "px";
       span.style.left = (e.clientX - r.left - size / 2) + "px";
       span.style.top = (e.clientY - r.top - size / 2) + "px";
-      btn.appendChild(span);
-      setTimeout(() => span.remove(), 550);
-    });
+      const cleanup = () => span.remove();
+      span.addEventListener("animationend", cleanup, { once: true });
+      setTimeout(cleanup, 540);
+      el.appendChild(span);
+    }, { passive: true });
   }
 
   /* ---------------------------------------------------------------- celebration sparks */
