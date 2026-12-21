@@ -160,7 +160,9 @@
     const box = document.createElement("span");
     box.className = "gfx";
     box.setAttribute("aria-hidden", "true");
-    box.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${cs.borderRadius || "12px"}`;
+    const tool = cs.getPropertyValue("--tool").trim();
+    if (tool) box.style.setProperty("--tool", tool);
+    box.style.cssText += `;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${cs.borderRadius || "12px"}`;
 
     // circle big enough to reach the farthest corner from the click point
     const lx = x - r.left, ly = y - r.top;
