@@ -190,6 +190,8 @@
   function resetAll() {
     if (srcUrl) URL.revokeObjectURL(srcUrl);
     srcFile = null; srcImg = null; srcUrl = null; srcW = 0; srcH = 0;
+    const c = $("#pp-canvas");
+    if (c) { c.width = 0; c.height = 0; }
     setStatus("Ready. Upload one portrait photo to generate an A4 or 4×6 print sheet.");
     paintAll();
   }

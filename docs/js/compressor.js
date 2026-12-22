@@ -20,6 +20,7 @@
   let nextId = 1;
   let running = false, paused = false, stopped = false;
   let startedAt = 0;
+  let clearToken = 0;
   let refreshRaf = 0;
   let logScrollRaf = 0;
   const settings = Object.assign({ kb: 200, format: "jpg", sound: true }, store.get("compressor", {}));
@@ -345,6 +346,7 @@
     settings.kb = kb; save();
     const target = kb * 1024;
     const fmt = FORMATS.find((f) => f.id === settings.format) || FORMATS[0];
+    const runToken = clearToken;
     running = true; paused = false; stopped = false;
     startedAt = performance.now();
     startCount = items.filter((i) => i.status === "done" || i.status === "failed" || i.status === "skipped").length;
@@ -390,6 +392,7 @@
     }
     for (const it of queue) if (it.status === "working") { it.status = "waiting"; paintRow(it); }
 
+    if (runToken !== clearToken) return;
     running = false;
     $("#c-start").hidden = false; $("#c-running").hidden = true;
     const done = queue.filter((i) => i.status === "done").length;
@@ -436,7 +439,11 @@
   }
 
   function clearAll() {
-    if (running) { stopped = true; }
+    clearToken++;
+    running = false; stopped = true; paused = false;
+    $("#c-start").hidden = false;
+    $("#c-running").hidden = true;
+    $("#c-pause").textContent = "Pause";
     for (const it of items) { URL.revokeObjectURL(it.url); if (it.outUrl) URL.revokeObjectURL(it.outUrl); }
     items = [];
     $("#c-queue").innerHTML = "";

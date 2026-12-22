@@ -270,9 +270,10 @@
     $("#psec-copy").checked = !!settings.allowCopying;
 
     const has = !!pdfBytes;
+    const hasPass = !!($("#psec-pass").value || $("#psec-pass2").value || $("#psec-owner").value || $("#psec-unlock-pass").value);
     $("#psec-run").disabled = busy || !has;
     $("#psec-run").textContent = settings.action === "lock" ? "Lock & Save PDF" : "Unlock PDF (Lossless)";
-    $("#psec-clear").disabled = busy || !has;
+    $("#psec-clear").disabled = busy || (!has && !hasPass);
     $("#psec-send").disabled = busy || !lastOutBlob;
   }
 
@@ -317,6 +318,10 @@
 
       $("#psec-print").addEventListener("change", (e) => { settings.allowPrinting = e.target.checked; saveSettings(); });
       $("#psec-copy").addEventListener("change", (e) => { settings.allowCopying = e.target.checked; saveSettings(); });
+      for (const id of ["#psec-pass", "#psec-pass2", "#psec-owner", "#psec-unlock-pass"]) {
+        const inp = $(id);
+        if (inp) inp.addEventListener("input", renderControls);
+      }
 
       MF.dropZone($("#psec-drop"), inspectIncomingPdf);
       renderAll();

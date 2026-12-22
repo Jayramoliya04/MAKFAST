@@ -144,6 +144,8 @@
       try { it.doc.destroy(); } catch (e) {}
     }
     items = [];
+    Object.assign(settings, DEFAULT_SETTINGS);
+    saveSettings();
     $("#cp-bar").style.width = "0%";
     renderAll();
     setStatus("Ready. Add or drop PDFs to reduce file size locally.");

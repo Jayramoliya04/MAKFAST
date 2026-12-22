@@ -203,6 +203,15 @@
     if (outUrl) URL.revokeObjectURL(outUrl);
     srcFile = null; srcUrl = null;
     outBlob = null; outUrl = null; outName = ""; outKind = "";
+    const vidSrc = $("#vs-src-video");
+    if (vidSrc) {
+      try { vidSrc.pause(); } catch (e) {}
+      vidSrc.removeAttribute("src");
+      try { vidSrc.load(); } catch (e) {}
+    }
+    if ($("#vs-out-media")) $("#vs-out-media").replaceChildren();
+    if ($("#vs-out-meta")) $("#vs-out-meta").textContent = "";
+    if ($("#vs-out-box")) $("#vs-out-box").hidden = true;
     $("#vs-bar").style.width = "0%";
     $("#vs-log").replaceChildren();
     setStatus("Ready. Drop a short video or Reel to compress, crop 9:16, or convert.");

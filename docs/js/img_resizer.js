@@ -128,6 +128,8 @@
       if (it.outUrl) URL.revokeObjectURL(it.outUrl);
     }
     items = [];
+    Object.assign(settings, DEFAULT_SETTINGS, { dopDate: todayStr() });
+    saveSettings();
     $("#ir-bar").style.width = "0%";
     renderAll();
     setStatus("Ready. Pick a preset or custom pixel dimensions and add images.");

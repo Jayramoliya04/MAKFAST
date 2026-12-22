@@ -1266,6 +1266,8 @@
     excludedPaths.clear();
     $("#zc-bar").style.width = "0%";
     $("#zc-log").replaceChildren();
+    const feas = $("#zc-feasibility");
+    if (feas) { feas.hidden = true; feas.replaceChildren(); }
     renderStats();
     updateFeasibilityBanner();
     renderFileInspector();

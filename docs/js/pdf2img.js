@@ -22,6 +22,7 @@
   let converted = [];      // [{pageNum, filename, blob, url, format, width, height, size}]
   let pane = "preview";    // "preview" | "gallery"
   let busy = false;
+  let resetToken = 0;
   let observer = null;
   const thumbMap = new Map();
 
@@ -211,10 +212,13 @@
     selected.clear();
     anchorPage = null;
     thumbMap.clear();
+    if ($("#p2i-pages")) $("#p2i-pages").replaceChildren();
+    if ($("#p2i-gallery")) $("#p2i-gallery").replaceChildren();
   }
 
   function resetAll() {
-    if (busy) return;
+    resetToken++;
+    busy = false;
     clearLoadedPdf();
     Object.assign(settings, DEFAULT_SETTINGS);
     saveSettings();
@@ -510,6 +514,7 @@
     const stem = safeStem(pdfName);
     const digits = Math.max(3, String(pageCount).length);
 
+    const runToken = resetToken;
     busy = true;
     revokeConverted();
     paintSettings();
@@ -521,6 +526,7 @@
       const MAX_CANVAS_PIXELS = 16_000_000;
       const results = [];
       for (let i = 0; i < targetPages.length; i++) {
+        if (runToken !== resetToken) return;
         const pageNum = targetPages[i];
         setStatus(`Converting page ${pageNum} (${i + 1} of ${targetPages.length})…`);
         const page = await pdfDoc.getPage(pageNum);
@@ -566,6 +572,7 @@
         await new Promise((r) => setTimeout(r, 0));
       }
 
+      if (runToken !== resetToken) return;
       converted = results;
       pane = "gallery";
       MF.stats.record(results.length, 0);
@@ -577,8 +584,10 @@
       toast("Conversion failed: " + (err.message || err), "err");
       setStatus("Conversion error.");
     } finally {
-      busy = false;
-      renderAll();
+      if (runToken === resetToken) {
+        busy = false;
+        renderAll();
+      }
     }
   }
 

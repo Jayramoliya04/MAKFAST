@@ -328,7 +328,13 @@
       $("#p-open").addEventListener("click", () => open(false));
       $("#p-open2").addEventListener("click", () => open(false));
       $("#p-add").addEventListener("click", () => open(true));
-      $("#p-clear").addEventListener("click", () => { reset(); render(); setStatus(""); $("#p-name").value = "edited.pdf"; });
+      $("#p-clear").addEventListener("click", () => {
+        reset();
+        render();
+        setStatus("");
+        $("#p-name").value = "edited.pdf";
+        if ($("#p-split")) $("#p-split").value = "5";
+      });
       for (const b of document.querySelectorAll("[data-act]")) b.addEventListener("click", () => act(b.dataset.act));
       $("#p-save").addEventListener("click", saveOne);
       $("#p-do-split").addEventListener("click", split);

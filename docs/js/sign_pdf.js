@@ -31,6 +31,8 @@
 
   let pageBaseWidth = 1;
   let pageBaseHeight = 1;
+  let renderTask = null;
+  let renderSeq = 0;
 
   /* ---------------------------------------------------------------- helpers */
   function promptPassword(filename, message) {
@@ -222,14 +224,26 @@
     clearPdf();
     clearPad();
     if ($("#sp-type-text")) $("#sp-type-text").value = "";
+    if ($("#sp-upload-preview")) $("#sp-upload-preview").replaceChildren();
     if (activeAsset && activeAsset.url) URL.revokeObjectURL(activeAsset.url);
     activeAsset = null;
+    mode = "draw";
+    inkColor = "#1d4ed8";
+    stampLabel = "APPROVED";
     renderAll();
+    renderPdfPage();
     setStatus("Ready. Open a PDF, create a signature or stamp, and place it on any page.");
   }
 
   /* ---------------------------------------------------------------- page stage */
   async function renderPdfPage() {
+    const seq = ++renderSeq;
+    if (renderTask) {
+      try { renderTask.cancel(); } catch (e) {}
+      try { await renderTask.promise; } catch (e) {}
+      renderTask = null;
+    }
+    if (seq !== renderSeq) return;
     const stage = $("#sp-stage");
     const canvas = $("#sp-pdf-canvas");
     if (!pdfDoc) {
@@ -238,6 +252,7 @@
       return;
     }
     const page = await pdfDoc.getPage(currentPage);
+    if (seq !== renderSeq || !pdfDoc) return;
     const base = page.getViewport({ scale: 1 });
     pageBaseWidth = base.width;
     pageBaseHeight = base.height;
@@ -254,7 +269,12 @@
     stage.style.width = canvas.style.width;
     stage.style.height = canvas.style.height;
 
-    await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+    const task = page.render({ canvasContext: canvas.getContext("2d"), viewport: vp });
+    renderTask = task;
+    try { await task.promise; }
+    catch (err) { if (!(err && err.name === "RenderingCancelledException")) throw err; return; }
+    finally { if (renderTask === task) renderTask = null; }
+    if (seq !== renderSeq) return;
     paintOverlays();
   }
 

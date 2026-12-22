@@ -98,6 +98,7 @@
     }
     items = [];
     lastPdfBlob = null;
+    lastPdfName = "images.pdf";
     Object.assign(settings, DEFAULT_SETTINGS);
     saveSettings();
     $("#i2p-name").value = "images.pdf";

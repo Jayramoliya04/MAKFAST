@@ -30,8 +30,10 @@
   let lastOutBlob = null;
   let lastOutName = "";
   let busy = false;
+  let renderTask = null;
+  let renderSeq = 0;
 
-  const settings = Object.assign({
+  const DEFAULT_SETTINGS = {
     numPos: "bc",
     numStyle: "of",
     numStart: 1,
@@ -40,7 +42,8 @@
     wmColor: "#DC2626",
     wmOpacity: 22,
     wmSize: 48,
-  }, MF.store.get("pdf_stamp", {}));
+  };
+  const settings = Object.assign({}, DEFAULT_SETTINGS, MF.store.get("pdf_stamp", {}));
   const saveSettings = () => MF.store.set("pdf_stamp", settings);
 
   function formatPageLabel(idxZeroBased) {
@@ -111,6 +114,10 @@
   function resetAll() {
     if (busy) return;
     clearPdf();
+    Object.assign(settings, DEFAULT_SETTINGS);
+    saveSettings();
+    if ($("#ps-num-start")) $("#ps-num-start").value = String(settings.numStart);
+    if ($("#ps-wm-text")) $("#ps-wm-text").value = settings.wmText;
     $("#ps-bar").style.width = "0%";
     renderAll();
     renderPreview();
@@ -118,9 +125,17 @@
   }
 
   async function renderPreview() {
+    const seq = ++renderSeq;
+    if (renderTask) {
+      try { renderTask.cancel(); } catch (e) {}
+      try { await renderTask.promise; } catch (e) {}
+      renderTask = null;
+    }
+    if (seq !== renderSeq) return;
     const canvas = $("#ps-canvas");
     if (!pdfDoc) { canvas.width = 0; canvas.height = 0; return; }
     const page = await pdfDoc.getPage(currentPage);
+    if (seq !== renderSeq || !pdfDoc) return;
     const base = page.getViewport({ scale: 1 });
     const wrapW = Math.max(320, ($("#ps-drop").clientWidth || 680) - 36);
     const scale = Math.min(wrapW / base.width, 1.45);
@@ -133,7 +148,12 @@
     canvas.style.height = Math.round(vp.height / dpr) + "px";
 
     const ctx = canvas.getContext("2d");
-    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    const task = page.render({ canvasContext: ctx, viewport: vp });
+    renderTask = task;
+    try { await task.promise; }
+    catch (err) { if (!(err && err.name === "RenderingCancelledException")) throw err; return; }
+    finally { if (renderTask === task) renderTask = null; }
+    if (seq !== renderSeq) return;
 
     // Draw simulated watermark preview in CSS-pixel scaled PDF coordinates
     const s = scale * dpr;

@@ -456,10 +456,17 @@
     const has = !!it;
     $("#bg-empty").hidden = has;
     $("#bg-preview-wrap").hidden = !has;
-    if (!it) return;
-
     const outCanvas = $("#bg-canvas");
     const origCanvas = $("#bg-orig-canvas");
+    if (!it) {
+      if (outCanvas) { outCanvas.width = 0; outCanvas.height = 0; }
+      if (origCanvas) { origCanvas.width = 0; origCanvas.height = 0; origCanvas.hidden = true; }
+      $("#bg-preview-box").classList.remove("is-cmp");
+      $("#bg-cmp-line").hidden = true;
+      $("#bg-cmp-btn").classList.remove("on");
+      $("#bg-preview-info").textContent = "";
+      return;
+    }
     compositeToCanvas(it, outCanvas);
 
     const canCompare = compareMode && !!it.maskCanvas;

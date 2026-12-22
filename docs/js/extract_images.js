@@ -16,6 +16,7 @@
   let extracted = [];     // [{id, filename, sourceName, pageNum, width, height, format, size, blob, url, selected, hasAlpha}]
   let nextImgId = 1;
   let busy = false;
+  let resetToken = 0;
 
   const settings = Object.assign({}, DEFAULT_SETTINGS, MF.store.get("extract_images", {}));
   const saveSettings = () => MF.store.set("extract_images", settings);
@@ -159,10 +160,12 @@
       if (item.url) URL.revokeObjectURL(item.url);
     }
     extracted = [];
+    if ($("#ex-gallery")) $("#ex-gallery").replaceChildren();
   }
 
   function resetAll() {
-    if (busy) return;
+    resetToken++;
+    busy = false;
     clearSources();
     revokeExtracted();
     Object.assign(settings, DEFAULT_SETTINGS);
@@ -284,6 +287,7 @@
 
   async function startExtraction() {
     if (busy || !sources.length) return;
+    const runToken = resetToken;
     busy = true;
     revokeExtracted();
     renderAll();
@@ -302,6 +306,7 @@
         let imgCounterForDoc = 0;
 
         for (let pageNum = 1; pageNum <= src.pageCount; pageNum++) {
+          if (runToken !== resetToken) return;
           scannedPages++;
           setStatus(`Scanning ${src.name} · Page ${pageNum} of ${src.pageCount}…`);
           $("#ex-bar").style.width = `${Math.round((scannedPages / Math.max(1, totalPages)) * 100)}%`;
@@ -431,6 +436,7 @@
         }
       }
 
+      if (runToken !== resetToken) return;
       extracted = results;
       if (results.length) {
         MF.stats.record(results.length, 0);
@@ -446,8 +452,10 @@
       toast("Extraction failed: " + (err.message || err), "err");
       setStatus("Extraction error.");
     } finally {
-      busy = false;
-      renderAll();
+      if (runToken === resetToken) {
+        busy = false;
+        renderAll();
+      }
     }
   }
 

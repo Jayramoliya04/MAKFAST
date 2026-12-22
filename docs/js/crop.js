@@ -49,8 +49,13 @@
         im.result ? el("b", { class: "ok", title: "Cropped" }, "✓") : null,
       ]));
     });
+    const has = images.length > 0;
     const done = images.filter((im) => im.result).length;
     $("#k-count").textContent = images.length ? `${done} / ${images.length} cropped` : "";
+    for (const id of ["#k-prev", "#k-next", "#k-savenext", "#k-reset", "#k-zin", "#k-zout", "#k-fit", "#k-100"]) {
+      const btn = $(id);
+      if (btn) btn.disabled = !has;
+    }
     $("#k-zip").disabled = !done;
     $("#k-zip").lastChild.textContent = done ? `Download ZIP (${done})` : "Download ZIP";
     if ($("#k-send")) $("#k-send").disabled = !done;

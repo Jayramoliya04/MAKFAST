@@ -146,6 +146,7 @@
     items = [];
     activeId = null;
     previewCache = null;
+    compareMode = false;
     revokeOutputs();
     logoImg = null;
     logoName = "";
@@ -154,6 +155,7 @@
     $("#wm-text").value = settings.wmText;
     $("#wm-logo-name").textContent = "No logo loaded";
     $("#wm-bar").style.width = "0%";
+    if ($("#wm-strip")) $("#wm-strip").replaceChildren();
     renderAll();
     paintLivePreview();
     setStatus("Ready. Open images to apply watermarks, filters & rounded corners.");
@@ -270,6 +272,11 @@
     const cur = items.find((x) => x.id === activeId);
     if (!cur) {
       previewCache = null;
+      if (previewCanvas) { previewCanvas.width = 0; previewCanvas.height = 0; }
+      const origCanvas = $("#wm-orig-canvas");
+      if (origCanvas) { origCanvas.width = 0; origCanvas.height = 0; origCanvas.hidden = true; }
+      wrap.classList.remove("is-cmp");
+      if ($("#wm-cmp-line")) $("#wm-cmp-line").hidden = true;
       empty.hidden = false;
       wrap.hidden = true;
       return;

@@ -457,8 +457,10 @@
     pageTexts = [];
     selectedView = "all";
     customRange = "";
+    matchCursor = 0;
     if ($("#te-range")) $("#te-range").value = "";
     if ($("#te-find")) $("#te-find").value = "";
+    if ($("#te-find-count")) $("#te-find-count").textContent = "";
     $("#te-scan-warn").hidden = true;
     $("#te-bar").style.width = "0%";
     $("#te-status").textContent = "Ready. Open or drop a PDF to extract text.";
