@@ -161,6 +161,8 @@
     box.className = "gfx";
     box.setAttribute("aria-hidden", "true");
     box.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${cs.borderRadius || "12px"}`;
+    const color = toolColor(el, cs);
+    if (color) box.style.setProperty("--fx", color);
 
     // circle big enough to reach the farthest corner from the click point
     const lx = x - r.left, ly = y - r.top;
@@ -189,6 +191,17 @@
       document.addEventListener("pointercancel", cancel, { once: true, passive: true });
       setTimeout(() => document.removeEventListener("pointercancel", cancel), 700);
     }
+  }
+
+  // Colour of the glass = the tool's own icon colour (same --tool as its menu icon / home tile).
+  // Inside a tool page, every button uses that tool's colour. Elsewhere: the app accent.
+  function toolColor(el, cs) {
+    const own = cs.getPropertyValue("--tool").trim();
+    if (own) return own;
+    const page = el.closest("section.page[data-page]");
+    if (!page) return "";
+    const link = document.querySelector(`.nav a[data-page="${page.dataset.page}"]`);
+    return link ? getComputedStyle(link).getPropertyValue("--tool").trim() : "";
   }
 
   function targetFor(node) {
