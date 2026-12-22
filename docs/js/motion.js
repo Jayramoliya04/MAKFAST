@@ -279,9 +279,32 @@
     search.addEventListener("input", apply);
   }
 
+  function initHeroSpotlight() {
+    const hub = $("#home-drop-hub");
+    if (!hub || reducedMotion()) return;
+    let pending = false;
+    let lastEvt = null;
+    const paint = () => {
+      pending = false;
+      if (!lastEvt) return;
+      const r = hub.getBoundingClientRect();
+      hub.style.setProperty("--mx", `${(lastEvt.clientX - r.left).toFixed(1)}px`);
+      hub.style.setProperty("--my", `${(lastEvt.clientY - r.top).toFixed(1)}px`);
+    };
+    hub.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch") return;
+      lastEvt = e;
+      if (!pending) {
+        pending = true;
+        requestAnimationFrame(paint);
+      }
+    });
+  }
+
   window.addEventListener("DOMContentLoaded", () => {
     initParticles();
     initTileTilt();
+    initHeroSpotlight();
     initRipples();
     initCelebration();
     initHomeFilter();
