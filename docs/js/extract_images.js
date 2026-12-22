@@ -17,6 +17,7 @@
   let nextImgId = 1;
   let busy = false;
   let resetToken = 0;
+  let job = null;
 
   const settings = Object.assign({}, DEFAULT_SETTINGS, MF.store.get("extract_images", {}));
   const saveSettings = () => MF.store.set("extract_images", settings);
@@ -165,6 +166,7 @@
 
   function resetAll() {
     resetToken++;
+    if (job) job.stop();
     busy = false;
     clearSources();
     revokeExtracted();
@@ -289,6 +291,7 @@
     if (busy || !sources.length) return;
     const runToken = resetToken;
     busy = true;
+    if (job) job.start();
     revokeExtracted();
     renderAll();
     $("#ex-bar").style.width = "0%";
@@ -306,7 +309,7 @@
         let imgCounterForDoc = 0;
 
         for (let pageNum = 1; pageNum <= src.pageCount; pageNum++) {
-          if (runToken !== resetToken) return;
+          if (runToken !== resetToken || (job && !(await job.checkpoint()))) break;
           scannedPages++;
           setStatus(`Scanning ${src.name} · Page ${pageNum} of ${src.pageCount}…`);
           $("#ex-bar").style.width = `${Math.round((scannedPages / Math.max(1, totalPages)) * 100)}%`;
@@ -434,9 +437,16 @@
 
           await new Promise((r) => setTimeout(r, 0));
         }
+        if (runToken !== resetToken || (job && job.isStopped())) break;
       }
 
       if (runToken !== resetToken) return;
+      if (job && job.isStopped()) {
+        extracted = results;
+        setStatus(`Stopped. ${results.length} image${results.length === 1 ? "" : "s"} extracted so far.`);
+        toast("Extraction stopped.", "info");
+        return;
+      }
       extracted = results;
       if (results.length) {
         MF.stats.record(results.length, 0);
@@ -452,6 +462,7 @@
       toast("Extraction failed: " + (err.message || err), "err");
       setStatus("Extraction error.");
     } finally {
+      if (job) job.finish();
       if (runToken === resetToken) {
         busy = false;
         renderAll();
@@ -645,6 +656,7 @@
       $("#ex-open2").addEventListener("click", () => pick(false));
       $("#ex-add").addEventListener("click", () => pick(false));
       $("#ex-clear").addEventListener("click", resetAll);
+      job = MF.createJob({ anchor: "#ex-extract", onStatus: setStatus });
       $("#ex-extract").addEventListener("click", startExtraction);
       $("#ex-run2").addEventListener("click", startExtraction);
       $("#ex-zip").addEventListener("click", downloadZip);

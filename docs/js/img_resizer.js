@@ -53,6 +53,7 @@
   let items = []; // [{id, file, name, size, origW, origH, url, status, outBlob, outUrl, outName, outW, outH, note}]
   let nextId = 1;
   let busy = false;
+  let job = null;
   const settings = Object.assign({}, DEFAULT_SETTINGS, MF.store.get("img_resizer", {}));
   const saveSettings = () => MF.store.set("img_resizer", settings);
 
@@ -262,10 +263,18 @@
   async function startResize() {
     if (busy || !items.length) return;
     busy = true;
+    if (job) job.start();
+    if (items.every((x) => x.status === "done")) {
+      for (const x of items) {
+        if (x.outUrl) { URL.revokeObjectURL(x.outUrl); x.outUrl = null; }
+        x.outBlob = null; x.status = "waiting";
+      }
+    }
+    const todo = items.filter((x) => x.status !== "done");
     renderAll();
-    $("#ir-bar").style.width = "0%";
     const fmtObj = FORMATS.find((f) => f.id === settings.format) || FORMATS[0];
-    let done = 0, completed = 0, savedBytes = 0, idx = 0, uiRaf = 0;
+    let done = 0, completed = items.length - todo.length, savedBytes = 0, idx = 0, uiRaf = 0;
+    $("#ir-bar").style.width = `${Math.round((completed / items.length) * 100)}%`;
     const scheduleUi = () => {
       if (uiRaf) return;
       uiRaf = requestAnimationFrame(() => {
@@ -275,17 +284,18 @@
         renderQueue();
       });
     };
-    const concurrency = Math.min(6, Math.max(2, navigator.hardwareConcurrency || 4), items.length);
+    const concurrency = Math.min(6, Math.max(2, navigator.hardwareConcurrency || 4), todo.length);
 
     try {
       const work = async () => {
-        while (idx < items.length) {
+        while (idx < todo.length) {
+          if (job && !(await job.checkpoint())) break;
           const i = idx++;
-          const it = items[i];
+          const it = todo[i];
           it.status = "working";
           if (it.outUrl) { URL.revokeObjectURL(it.outUrl); it.outUrl = null; }
           it.outBlob = null;
-          setStatus(`Resizing ${i + 1} of ${items.length}: ${it.name}…`);
+          setStatus(`Resizing ${completed + 1} of ${items.length}: ${it.name}…`);
 
           try {
             const res = await resizeOne(it, fmtObj);
@@ -307,6 +317,13 @@
       };
       await Promise.all(Array.from({ length: concurrency }, work));
       if (uiRaf) { cancelAnimationFrame(uiRaf); uiRaf = 0; }
+      for (const x of items) if (x.status === "working") x.status = "waiting";
+
+      if (job && job.isStopped()) {
+        setStatus(`Stopped. ${items.filter((x) => x.status === "done").length} of ${items.length} resized.`);
+        toast("Resize stopped.", "info");
+        return;
+      }
       $("#ir-bar").style.width = "100%";
       if (done) {
         MF.stats.record(done, savedBytes);
@@ -316,6 +333,7 @@
         setStatus("Resize finished with errors.");
       }
     } finally {
+      if (job) job.finish();
       busy = false;
       renderAll();
     }
@@ -427,6 +445,7 @@
       $("#ir-folder").addEventListener("click", pickDir);
       $("#ir-clear").addEventListener("click", resetAll);
       $("#ir-run").addEventListener("click", startResize);
+      job = MF.createJob({ anchor: "#ir-run", onStatus: setStatus });
       $("#ir-zip").addEventListener("click", downloadZip);
       $("#ir-send").addEventListener("click", () => {
         const ready = items.filter((x) => x.outBlob).map((x) => ({ blob: x.outBlob, name: x.outName }));

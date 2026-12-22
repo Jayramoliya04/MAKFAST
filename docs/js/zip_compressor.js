@@ -68,6 +68,17 @@
   let parsedInfo = null;
   let busy = false;
   let cancelFlag = false;
+  let paused = false;
+  let pauseWaiters = [];
+  const wakePauseWaiters = () => {
+    const list = pauseWaiters.splice(0);
+    for (const fn of list) fn();
+  };
+  const waitIfPaused = async () => {
+    while (paused && !cancelFlag) {
+      await new Promise((res) => pauseWaiters.push(res));
+    }
+  };
   let lastSavedInfo = null;
   let excludedPaths = new Set();
 
@@ -817,15 +828,26 @@
     if (partBox) partBox.hidden = !isSplit;
 
     const runBtn = $("#zc-run");
+    const pauseBtn = $("#zc-pause");
     const stopBtn = $("#zc-stop");
     if (runBtn) {
       const plan = analyzePlan();
       runBtn.disabled = busy || !parsedInfo || (plan && plan.activeCount === 0);
+      runBtn.hidden = busy;
       runBtn.textContent = isSplit
         ? "Compress & Download Parts"
         : (isTarget && parsedInfo ? `Compress to ~${formatSize(getTargetBytes())} (Save to Disk)` : "Compress & Save ZIP Directly to Disk");
     }
-    if (stopBtn) stopBtn.hidden = !busy;
+    if (pauseBtn) {
+      pauseBtn.hidden = !busy;
+      pauseBtn.disabled = cancelFlag;
+      pauseBtn.textContent = paused ? "Resume" : "Pause";
+      pauseBtn.classList.toggle("primary", paused);
+    }
+    if (stopBtn) {
+      stopBtn.hidden = !busy;
+      stopBtn.disabled = cancelFlag;
+    }
     $("#zc-clear").disabled = busy || !srcFile;
   }
 
@@ -1134,6 +1156,8 @@
     try {
       for (let i = 0; i < files.length; i++) {
         if (cancelFlag) throw new Error("Cancelled by user");
+        await waitIfPaused();
+        if (cancelFlag) throw new Error("Cancelled by user");
         const e = files[i];
         const written = await writeEntryToSink(writer, e, budgetCtx);
         if (written === -1) skipped++;
@@ -1186,6 +1210,8 @@
 
     for (let i = 0; i < files.length; i++) {
       if (cancelFlag) throw new Error("Cancelled by user");
+      await waitIfPaused();
+      if (cancelFlag) throw new Error("Cancelled by user");
       const e = files[i];
       if (!excludedPaths.has(e.name) && e.compSize > 1950 * 1024 * 1024) {
         throw new Error(`"${e.name}" (${formatSize(e.compSize)}) exceeds 1.9 GB browser download part limit — switch Save Target to "1 Single ZIP to Disk (Up to 25 GB)".`);
@@ -1212,6 +1238,8 @@
     if (busy || !srcFile || !parsedInfo) return;
     busy = true;
     cancelFlag = false;
+    paused = false;
+    wakePauseWaiters();
     lastSavedInfo = null;
     refreshControlStates();
     $("#zc-bar").style.width = "2%";
@@ -1253,7 +1281,9 @@
       $("#zc-bar").style.width = "0%";
     } finally {
       busy = false;
+      paused = false;
       cancelFlag = false;
+      wakePauseWaiters();
       refreshControlStates();
     }
   }
@@ -1467,7 +1497,24 @@
       if (zip) loadZipFile(zip);
     });
     $("#zc-run").addEventListener("click", startCompress);
-    $("#zc-stop").addEventListener("click", () => { cancelFlag = true; setStatus("Cancelling cleanly…"); });
+    $("#zc-pause").addEventListener("click", () => {
+      if (!busy || cancelFlag) return;
+      paused = !paused;
+      if (paused) setStatus("Paused — click Resume to continue or Stop to cancel.");
+      else {
+        setStatus("Resuming ZIP compression…");
+        wakePauseWaiters();
+      }
+      refreshControlStates();
+    });
+    $("#zc-stop").addEventListener("click", () => {
+      if (!busy) return;
+      cancelFlag = true;
+      paused = false;
+      wakePauseWaiters();
+      refreshControlStates();
+      setStatus("Cancelling cleanly…");
+    });
     $("#zc-clear").addEventListener("click", clearAll);
   }
 

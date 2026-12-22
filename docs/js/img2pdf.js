@@ -26,6 +26,7 @@
   let busy = false;
   let lastPdfBlob = null;
   let lastPdfName = "images.pdf";
+  let job = null;
 
   const settings = Object.assign({}, DEFAULT_SETTINGS, MF.store.get("img2pdf", {}));
   const saveSettings = () => MF.store.set("img2pdf", settings);
@@ -139,6 +140,7 @@
   async function buildPdf() {
     if (busy || !items.length) return;
     busy = true;
+    if (job) job.start();
     lastPdfBlob = null;
     renderControls();
     $("#i2p-bar").style.width = "0%";
@@ -148,6 +150,7 @@
       const q = Number(settings.quality) / 100;
 
       for (let i = 0; i < items.length; i++) {
+        if (job && !(await job.checkpoint())) break;
         const it = items[i];
         setStatus(`Embedding image ${i + 1} of ${items.length}: ${it.name}…`);
 
@@ -191,6 +194,12 @@
         await new Promise((r) => setTimeout(r, 0));
       }
 
+      if (job && job.isStopped()) {
+        $("#i2p-bar").style.width = "0%";
+        setStatus("Stopped.");
+        toast("Stopped.", "info");
+        return;
+      }
       const outBytes = await pdfDoc.save();
       let name = ($("#i2p-name").value || "images.pdf").trim().replace(/[\\/:*?"<>|]+/g, "-");
       if (!/\.pdf$/i.test(name)) name += ".pdf";
@@ -206,6 +215,7 @@
       toast("Failed to build PDF: " + (err.message || err), "err");
       setStatus("PDF creation failed.");
     } finally {
+      if (job) job.finish();
       busy = false;
       renderAll();
     }
@@ -307,6 +317,7 @@
       $("#i2p-add").addEventListener("click", pick);
       $("#i2p-clear").addEventListener("click", resetAll);
       $("#i2p-build").addEventListener("click", buildPdf);
+      job = MF.createJob({ anchor: "#i2p-build", hideTarget: $("#i2p-build").closest(".row"), onStatus: setStatus });
       $("#i2p-dl").addEventListener("click", () => {
         if (lastPdfBlob) MF.download(lastPdfBlob, lastPdfName);
       });

@@ -61,6 +61,100 @@
     },
   };
 
+  /* -------------------------------------------------------------- shared Pause / Resume / Stop job bar */
+  MF.createJob = function (opts) {
+    const o = opts || {};
+    const anchorEl = typeof o.anchor === "string" ? $(o.anchor) : o.anchor;
+    const hideEl = o.hideTarget ? (typeof o.hideTarget === "string" ? $(o.hideTarget) : o.hideTarget) : anchorEl;
+    const allowPause = o.allowPause !== false;
+    const bar = MF.el("div", { class: "row mf-job-bar", hidden: true });
+    let pauseBtn = null;
+    if (allowPause) {
+      pauseBtn = MF.el("button", { class: "btn grow", type: "button" }, "Pause");
+      bar.appendChild(pauseBtn);
+    }
+    const stopBtn = MF.el("button", { class: "btn danger grow", type: "button" }, "Stop");
+    bar.appendChild(stopBtn);
+    if (hideEl && hideEl.parentNode) {
+      hideEl.parentNode.insertBefore(bar, hideEl.nextSibling);
+    }
+
+    let running = false, paused = false, stopped = false;
+    let resumeWaiters = [];
+    const wakeWaiters = () => {
+      const list = resumeWaiters.splice(0);
+      for (const fn of list) fn();
+    };
+    const setStatus = (msg) => {
+      if (typeof o.onStatus === "function") o.onStatus(msg);
+      else if (o.status) { const n = $(o.status); if (n) n.textContent = msg; }
+    };
+
+    if (pauseBtn) {
+      pauseBtn.addEventListener("click", () => {
+        if (!running || stopped) return;
+        paused = !paused;
+        pauseBtn.textContent = paused ? "Resume" : "Pause";
+        pauseBtn.classList.toggle("primary", paused);
+        if (paused) setStatus("Paused — click Resume to continue or Stop to cancel.");
+        else {
+          setStatus("Resuming…");
+          wakeWaiters();
+        }
+      });
+    }
+    stopBtn.addEventListener("click", () => {
+      if (!running) return;
+      stopped = true;
+      paused = false;
+      stopBtn.disabled = true;
+      if (pauseBtn) pauseBtn.disabled = true;
+      setStatus("Stopping…");
+      wakeWaiters();
+      if (typeof o.onStop === "function") o.onStop();
+    });
+
+    return {
+      start() {
+        running = true; paused = false; stopped = false;
+        if (pauseBtn) {
+          pauseBtn.textContent = "Pause";
+          pauseBtn.classList.remove("primary");
+          pauseBtn.disabled = false;
+        }
+        stopBtn.disabled = false;
+        if (hideEl) hideEl.hidden = true;
+        bar.hidden = false;
+      },
+      finish() {
+        running = false; paused = false;
+        if (pauseBtn) {
+          pauseBtn.textContent = "Pause";
+          pauseBtn.classList.remove("primary");
+        }
+        stopBtn.disabled = false;
+        bar.hidden = true;
+        if (hideEl) hideEl.hidden = false;
+        wakeWaiters();
+      },
+      stop() {
+        stopped = true; paused = false;
+        wakeWaiters();
+        if (typeof o.onStop === "function") o.onStop();
+      },
+      async checkpoint() {
+        if (stopped) return false;
+        while (paused && !stopped) {
+          await new Promise((res) => resumeWaiters.push(res));
+        }
+        return !stopped;
+      },
+      isRunning: () => running,
+      isPaused: () => paused,
+      isStopped: () => stopped,
+    };
+  };
+
   /* -------------------------------------------------------------- toasts */
   MF.toast = function (message, kind) {
     const box = $("#toasts");

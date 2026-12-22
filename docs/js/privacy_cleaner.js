@@ -17,6 +17,7 @@
   let items = []; // [{id, file, kind, name, size, url, meta, tags, riskCount, status, outBlob, outUrl, outName, outSize, afterMeta, note}]
   let nextId = 1;
   let busy = false;
+  let job = null;
 
   const settings = Object.assign({}, DEFAULT_SETTINGS, MF.store.get("privacy_cleaner", {}));
   const saveSettings = () => MF.store.set("privacy_cleaner", settings);
@@ -520,43 +521,55 @@
     const pending = items.filter((x) => x.status !== "done");
     if (busy || !pending.length) return;
     busy = true;
+    if (job) job.start();
     render();
 
     let okCount = 0;
     let bytesSaved = 0;
-    for (let i = 0; i < pending.length; i++) {
-      const it = pending[i];
-      it.status = "working";
-      $("#pc-bar").style.width = `${Math.round(((i + 0.5) / pending.length) * 100)}%`;
-      $("#pc-status").textContent = `Cleaning ${i + 1} / ${pending.length}: ${it.name}…`;
-      render();
-      try {
-        const res = await cleanSingleItem(it);
-        if (it.outUrl) URL.revokeObjectURL(it.outUrl);
-        it.outBlob = res.blob;
-        it.outUrl = URL.createObjectURL(res.blob);
-        it.outName = cleanFilename(it.name);
-        it.outSize = res.blob.size;
-        it.afterMeta = res.afterMeta;
-        it.note = res.note;
-        it.status = "done";
-        okCount++;
-        if (it.size > res.blob.size) bytesSaved += (it.size - res.blob.size);
-      } catch (err) {
-        it.status = "err";
-        it.note = err.message || "Failed";
+    try {
+      for (let i = 0; i < pending.length; i++) {
+        if (job && !(await job.checkpoint())) break;
+        const it = pending[i];
+        it.status = "working";
+        $("#pc-bar").style.width = `${Math.round(((i + 0.5) / pending.length) * 100)}%`;
+        $("#pc-status").textContent = `Cleaning ${i + 1} / ${pending.length}: ${it.name}…`;
+        render();
+        try {
+          const res = await cleanSingleItem(it);
+          if (it.outUrl) URL.revokeObjectURL(it.outUrl);
+          it.outBlob = res.blob;
+          it.outUrl = URL.createObjectURL(res.blob);
+          it.outName = cleanFilename(it.name);
+          it.outSize = res.blob.size;
+          it.afterMeta = res.afterMeta;
+          it.note = res.note;
+          it.status = "done";
+          okCount++;
+          if (it.size > res.blob.size) bytesSaved += (it.size - res.blob.size);
+        } catch (err) {
+          it.status = "err";
+          it.note = err.message || "Failed";
+        }
+        render();
       }
+      for (const x of pending) if (x.status === "working") x.status = "pending";
+
+      if (job && job.isStopped()) {
+        $("#pc-status").textContent = `Stopped. ${okCount} file${okCount === 1 ? "" : "s"} cleaned.`;
+        toast("Stopped.", "info");
+        return;
+      }
+      $("#pc-bar").style.width = "100%";
+      $("#pc-status").textContent = `Cleaned ${okCount} file${okCount === 1 ? "" : "s"} · ${formatSize(bytesSaved)} metadata removed.`;
+      if (okCount) {
+        MF.stats.record(okCount, bytesSaved);
+        toast(`Privacy cleaned ${okCount} file${okCount === 1 ? "" : "s"}!`, "ok");
+      }
+    } finally {
+      if (job) job.finish();
+      busy = false;
       render();
     }
-
-    busy = false;
-    $("#pc-bar").style.width = "100%";
-    $("#pc-status").textContent = `Cleaned ${okCount} file${okCount === 1 ? "" : "s"} · ${formatSize(bytesSaved)} metadata removed.`;
-    if (okCount) {
-      MF.stats.record(okCount, bytesSaved);
-      toast(`Privacy cleaned ${okCount} file${okCount === 1 ? "" : "s"}!`, "ok");
-    }
-    render();
   }
 
   async function downloadZip() {
@@ -671,6 +684,7 @@
       $("#pc-open2").addEventListener("click", browse);
       $("#pc-clear").addEventListener("click", resetAll);
       $("#pc-run").addEventListener("click", cleanAll);
+      job = MF.createJob({ anchor: "#pc-run", onStatus: (m) => { const n = $("#pc-status"); if (n) n.textContent = m; } });
       $("#pc-zip").addEventListener("click", downloadZip);
       $("#pc-icc").addEventListener("change", () => {
         settings.keepColorProfile = $("#pc-icc").checked;

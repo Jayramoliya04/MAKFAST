@@ -390,8 +390,8 @@
           <span class="label" style="margin-top:18px">Split into parts</span>
           <div class="row"><span style="color:var(--text-2); font-size:13px" class="grow">Pages per file</span><input class="field num" id="p-split" type="number" min="1" value="5" aria-label="Pages per file"></div>
           <div class="chips" id="p-split-to" style="margin-top:8px"></div>
-          <button class="btn block" type="button" id="p-do-split" style="margin-top:8px"><svg width="15" height="15"><use href="#i-scissors"/></svg>Split PDF</button>
           <div class="status" id="p-status" style="margin-top:10px"></div>
+          <button class="btn block" type="button" id="p-do-split" style="margin-top:8px"><svg width="15" height="15"><use href="#i-scissors"/></svg>Split PDF</button>
         </div>
       </div>
     </section>
@@ -1690,7 +1690,8 @@
           <div class="status" id="zc-status">Ready. Drop any ZIP archive up to 25 GB max.</div>
           <div class="row" style="margin-top:10px; gap:8px">
             <button class="btn primary grow" type="button" id="zc-run" disabled>Compress &amp; Save ZIP Directly to Disk</button>
-            <button class="btn danger" type="button" id="zc-stop" hidden>Stop</button>
+            <button class="btn grow" type="button" id="zc-pause" hidden>Pause</button>
+            <button class="btn danger grow" type="button" id="zc-stop" hidden>Stop</button>
           </div>
         </div>
 
@@ -1890,27 +1891,27 @@
 <script defer src="vendor/pdf.min.js"></script>
 <script defer src="vendor/cropper.min.js"></script>
 <script defer src="vendor/qrcode.min.js"></script>
-<script defer src="js/app.js?v=4.0.0"></script>
+<script defer src="js/app.js?v=4.1.3"></script>
 <script defer src="js/motion.js?v=4.1.1"></script>
-<script defer src="js/compressor.js?v=4.1.2"></script>
-<script defer src="js/img_resizer.js?v=4.1.2"></script>
+<script defer src="js/compressor.js?v=4.1.3"></script>
+<script defer src="js/img_resizer.js?v=4.1.3"></script>
 <script defer src="js/passport_sheet.js?v=4.1.2"></script>
-<script defer src="js/bg_remover.js?v=4.1.2"></script>
-<script defer src="js/pdftools.js?v=4.1.2"></script>
-<script defer src="js/pdf2img.js?v=4.1.2"></script>
-<script defer src="js/extract_images.js?v=4.1.2"></script>
-<script defer src="js/img2pdf.js?v=4.1.2"></script>
-<script defer src="js/pdf_compress.js?v=4.1.2"></script>
+<script defer src="js/bg_remover.js?v=4.1.3"></script>
+<script defer src="js/pdftools.js?v=4.1.3"></script>
+<script defer src="js/pdf2img.js?v=4.1.3"></script>
+<script defer src="js/extract_images.js?v=4.1.3"></script>
+<script defer src="js/img2pdf.js?v=4.1.3"></script>
+<script defer src="js/pdf_compress.js?v=4.1.3"></script>
 <script defer src="js/sign_pdf.js?v=4.1.2"></script>
-<script defer src="js/pdf_stamp.js?v=4.1.2"></script>
+<script defer src="js/pdf_stamp.js?v=4.1.3"></script>
 <script defer src="js/pdf_security.js?v=4.1.2"></script>
-<script defer src="js/pdf_text.js?v=4.1.2"></script>
-<script defer src="js/privacy_cleaner.js?v=3.5.1"></script>
-<script defer src="js/img_convert.js?v=3.4.0"></script>
-<script defer src="js/video_studio.js?v=4.1.2"></script>
-<script defer src="js/zip_compressor.js?v=4.1.2"></script>
+<script defer src="js/pdf_text.js?v=4.1.3"></script>
+<script defer src="js/privacy_cleaner.js?v=4.1.3"></script>
+<script defer src="js/img_convert.js?v=4.1.3"></script>
+<script defer src="js/video_studio.js?v=4.1.3"></script>
+<script defer src="js/zip_compressor.js?v=4.1.3"></script>
 <script defer src="js/qr_studio.js?v=3.8.3"></script>
-<script defer src="js/img_studio.js?v=4.1.2"></script>
+<script defer src="js/img_studio.js?v=4.1.3"></script>
 <script defer src="js/crop.js?v=4.1.2"></script>
 </body>
 </html>

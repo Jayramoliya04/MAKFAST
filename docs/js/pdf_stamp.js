@@ -30,6 +30,7 @@
   let lastOutBlob = null;
   let lastOutName = "";
   let busy = false;
+  let job = null;
   let renderTask = null;
   let renderSeq = 0;
 
@@ -209,6 +210,7 @@
       return;
     }
     busy = true;
+    if (job) job.start();
     renderControls();
     $("#ps-bar").style.width = "15%";
     setStatus("Stamping PDF pages…");
@@ -223,6 +225,7 @@
       const wmOpacity = Math.max(0.05, Math.min(0.95, Number(settings.wmOpacity) / 100));
 
       for (let i = 0; i < pages.length; i++) {
+        if (job && !(await job.checkpoint())) break;
         const page = pages[i];
         const box = (typeof page.getCropBox === "function" ? page.getCropBox() : null) || page.getMediaBox();
         const rot = (((page.getRotation && page.getRotation().angle) || 0) % 360 + 360) % 360;
@@ -263,8 +266,15 @@
         }
 
         $("#ps-bar").style.width = `${Math.round(20 + ((i + 1) / pages.length) * 80)}%`;
+        await new Promise((r) => setTimeout(r, 0));
       }
 
+      if (job && job.isStopped()) {
+        $("#ps-bar").style.width = "0%";
+        setStatus("Stopped.");
+        toast("Stopped.", "info");
+        return;
+      }
       const outBytes = await outDoc.save();
       lastOutBlob = new Blob([outBytes], { type: "application/pdf" });
       MF.download(lastOutBlob, lastOutName);
@@ -276,6 +286,7 @@
       toast("Failed to stamp PDF: " + (err.message || err), "err");
       setStatus("Failed.");
     } finally {
+      if (job) job.finish();
       busy = false;
       renderAll();
     }
@@ -319,6 +330,7 @@
       $("#ps-open2").addEventListener("click", pick);
       $("#ps-clear").addEventListener("click", resetAll);
       $("#ps-save").addEventListener("click", saveStampedPdf);
+      job = MF.createJob({ anchor: "#ps-save", onStatus: setStatus });
       $("#ps-send").addEventListener("click", () => {
         if (lastOutBlob) MF.pickSendTarget("pdf", [{ blob: lastOutBlob, name: lastOutName }]);
       });

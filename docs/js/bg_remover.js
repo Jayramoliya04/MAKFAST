@@ -34,6 +34,7 @@
   let activeId = null;
   let nextId = 1;
   let busy = false;
+  let job = null;
   let compareMode = false;
   let splitPct = 50;
 
@@ -348,6 +349,7 @@
   async function processItems(targetItems) {
     if (busy || !targetItems.length) return;
     busy = true;
+    if (job) job.start();
     renderControls();
 
     const modeObj = MODES.find((m) => m.id === settings.mode) || MODES[0];
@@ -355,6 +357,7 @@
 
     try {
       for (let i = 0; i < targetItems.length; i++) {
+        if (job && !(await job.checkpoint())) break;
         const it = targetItems[i];
         activeId = it.id;
         it.status = "working";
@@ -389,6 +392,11 @@
         renderStats();
       }
 
+      if (job && job.isStopped()) {
+        setStatus(`Stopped. ${doneCount} of ${targetItems.length} processed.`);
+        toast("Background removal stopped.", "info");
+        return;
+      }
       $("#bg-bar").style.width = "100%";
       setStatus(`Done! Removed background from ${doneCount} image${doneCount === 1 ? "" : "s"}.`);
       if (doneCount) {
@@ -407,6 +415,7 @@
         if (it.status === "working") it.status = it.maskCanvas ? "done" : "waiting";
       }
     } finally {
+      if (job) job.finish();
       busy = false;
       renderAll();
     }
@@ -548,6 +557,7 @@
       $("#bg-open2").addEventListener("click", browse);
       $("#bg-clear").addEventListener("click", resetAll);
       $("#bg-run").addEventListener("click", () => processItems(items));
+      job = MF.createJob({ anchor: "#bg-run", hideTarget: $("#bg-run").closest(".row"), onStatus: setStatus });
       $("#bg-run-one").addEventListener("click", () => {
         const it = items.find((x) => x.id === activeId);
         if (it) processItems([it]);

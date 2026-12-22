@@ -1,10 +1,10 @@
 /* Offline support: cache the whole app on first visit, then serve it from the
    cache. Bump VERSION whenever any file changes so visitors get the update. */
-const VERSION = "makfast-v4.1.2";
+const VERSION = "makfast-v4.1.3";
 const FILES = [
   "./", "index.html", "manifest.webmanifest",
   "css/app.css?v=4.1.1",
-  "js/app.js?v=4.0.0", "js/motion.js?v=4.1.1", "js/compressor.js?v=4.1.2", "js/img_resizer.js?v=4.1.2", "js/passport_sheet.js?v=4.1.2", "js/bg_remover.js?v=4.1.2", "js/pdftools.js?v=4.1.2", "js/pdf2img.js?v=4.1.2", "js/extract_images.js?v=4.1.2", "js/img2pdf.js?v=4.1.2", "js/pdf_compress.js?v=4.1.2", "js/sign_pdf.js?v=4.1.2", "js/pdf_stamp.js?v=4.1.2", "js/pdf_security.js?v=4.1.2", "js/pdf_text.js?v=4.1.2", "js/privacy_cleaner.js?v=3.5.1", "js/img_convert.js?v=3.4.0", "js/img_studio.js?v=4.1.2", "js/crop.js?v=4.1.2", "js/video_studio.js?v=4.1.2", "js/zip_compressor.js?v=4.1.2", "js/qr_studio.js?v=3.8.3",
+  "js/app.js?v=4.1.3", "js/motion.js?v=4.1.1", "js/compressor.js?v=4.1.3", "js/img_resizer.js?v=4.1.3", "js/passport_sheet.js?v=4.1.2", "js/bg_remover.js?v=4.1.3", "js/pdftools.js?v=4.1.3", "js/pdf2img.js?v=4.1.3", "js/extract_images.js?v=4.1.3", "js/img2pdf.js?v=4.1.3", "js/pdf_compress.js?v=4.1.3", "js/sign_pdf.js?v=4.1.2", "js/pdf_stamp.js?v=4.1.3", "js/pdf_security.js?v=4.1.2", "js/pdf_text.js?v=4.1.3", "js/privacy_cleaner.js?v=4.1.3", "js/img_convert.js?v=4.1.3", "js/img_studio.js?v=4.1.3", "js/crop.js?v=4.1.2", "js/video_studio.js?v=4.1.3", "js/zip_compressor.js?v=4.1.3", "js/qr_studio.js?v=3.8.3",
   "vendor/jszip.min.js", "vendor/pdf-lib.min.js", "vendor/pdf.min.js", "vendor/pdf.worker.min.js",
   "vendor/cropper.min.js", "vendor/cropper.min.css", "vendor/qrcode.min.js",
   "vendor/pdf-encrypt.umd.js", "vendor/qpdf.js", "vendor/qpdf.wasm",

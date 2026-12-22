@@ -271,6 +271,7 @@
     return new Blob([await out.save()], { type: "application/pdf" });
   }
   let busy = false;
+  let splitJob = null;
   async function guarded(label, fn) {
     if (busy) return;
     if (!pages.length) { toast("Open a PDF first.", "info"); return; }
@@ -300,9 +301,21 @@
     for (let i = 0; i < pages.length; i += per) parts.push(pages.slice(i, i + per));
     const digits = String(parts.length).length;
     const blobs = [];
-    for (let i = 0; i < parts.length; i++) {
-      setStatus(`Building part ${i + 1} of ${parts.length}…`);
-      blobs.push({ name: `${base}_part${String(i + 1).padStart(digits, "0")}.pdf`, blob: await build(parts[i]) });
+    if (splitJob) splitJob.start();
+    try {
+      for (let i = 0; i < parts.length; i++) {
+        if (splitJob && !(await splitJob.checkpoint())) break;
+        setStatus(`Building part ${i + 1} of ${parts.length}…`);
+        blobs.push({ name: `${base}_part${String(i + 1).padStart(digits, "0")}.pdf`, blob: await build(parts[i]) });
+        await new Promise((r) => setTimeout(r, 0));
+      }
+      if (splitJob && splitJob.isStopped()) {
+        setStatus("Split stopped.");
+        toast("Stopped.", "info");
+        return;
+      }
+    } finally {
+      if (splitJob) splitJob.finish();
     }
     if (splitTo === "zip") {
       const zip = new JSZip();
@@ -329,6 +342,7 @@
       $("#p-open2").addEventListener("click", () => open(false));
       $("#p-add").addEventListener("click", () => open(true));
       $("#p-clear").addEventListener("click", () => {
+        if (splitJob && splitJob.isRunning()) splitJob.stop();
         reset();
         render();
         setStatus("");
@@ -338,6 +352,7 @@
       for (const b of document.querySelectorAll("[data-act]")) b.addEventListener("click", () => act(b.dataset.act));
       $("#p-save").addEventListener("click", saveOne);
       $("#p-do-split").addEventListener("click", split);
+      splitJob = MF.createJob({ anchor: "#p-do-split", onStatus: setStatus });
       const to = $("#p-split-to");
       for (const [id, label] of [["zip", "One ZIP file"], ["files", "Separate files"]]) {
         to.append(el("button", { class: "chip", type: "button", "data-v": id, onclick: () => { splitTo = id; MF.store.set("pdf-split-to", id); paintSplit(); } }, label));

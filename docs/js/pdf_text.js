@@ -27,6 +27,7 @@
   let customRange = "";
   let busy = false;
   let matchCursor = 0;
+  let job = null;
 
   const settings = Object.assign({}, DEFAULT_SETTINGS, MF.store.get("pdf_text", {}));
   const saveSettings = () => MF.store.set("pdf_text", settings);
@@ -197,6 +198,7 @@
     }
 
     busy = true;
+    if (job) job.start();
     renderControls();
     let worker = null;
 
@@ -222,6 +224,7 @@
       let totalChars = 0;
 
       for (let i = 0; i < targetPages.length; i++) {
+        if (job && !(await job.checkpoint())) break;
         curIdx = i;
         const pNum = targetPages[i];
         const page = await pdfDoc.getPage(pNum);
@@ -252,6 +255,11 @@
       }
 
       pageTexts = Array.from(byPage.values()).sort((a, b) => a.page - b.page);
+      if (job && job.isStopped()) {
+        $("#te-status").textContent = `OCR stopped (${totalChars.toLocaleString()} chars extracted so far).`;
+        toast("OCR stopped.", "info");
+        return;
+      }
       $("#te-bar").style.width = "100%";
       $("#te-scan-warn").hidden = totalChars > 0;
       $("#te-status").textContent = `OCR complete across ${targetPages.length} page${targetPages.length === 1 ? "" : "s"} (${totalChars.toLocaleString()} chars).`;
@@ -266,6 +274,7 @@
       $("#te-status").textContent = `OCR failed: ${err.message || err}`;
       toast(err.message || "OCR failed.", "err");
     } finally {
+      if (job) job.finish();
       if (worker) { try { await worker.terminate(); } catch (e) {} }
       busy = false;
       renderAll();
@@ -476,6 +485,7 @@
       $("#te-open").addEventListener("click", browse);
       $("#te-open2").addEventListener("click", browse);
       $("#te-clear").addEventListener("click", resetAll);
+      job = MF.createJob({ anchor: "#te-ocr-run", onStatus: (m) => { const n = $("#te-status"); if (n) n.textContent = m; } });
 
       $("#te-headers").addEventListener("change", () => {
         settings.headers = $("#te-headers").checked;

@@ -89,6 +89,7 @@
   let logoName = "";
   let outputs = []; // [{id, name, blob, url, size}]
   let busy = false;
+  let job = null;
   let previewCache = null; // {id, canvas, w, h}
   let previewRaf = null;
   let compareMode = false;
@@ -333,6 +334,7 @@
   async function processAll() {
     if (busy || !items.length) return;
     busy = true;
+    if (job) job.start();
     revokeOutputs();
     renderControls();
     $("#wm-bar").style.width = "0%";
@@ -345,6 +347,7 @@
     try {
       const work = async () => {
         while (idx < items.length) {
+          if (job && !(await job.checkpoint())) break;
           const i = idx++;
           const it = items[i];
           setStatus(`Processing ${i + 1} of ${items.length}: ${it.name}…`);
@@ -369,6 +372,11 @@
       };
       await Promise.all(Array.from({ length: concurrency }, work));
       outputs = results.filter(Boolean);
+      if (job && job.isStopped()) {
+        setStatus(`Stopped. ${outputs.length} of ${items.length} processed.`);
+        toast("Processing stopped.", "info");
+        return;
+      }
       MF.stats.record(outputs.length, 0);
       setStatus(`Processed ${outputs.length} image${outputs.length === 1 ? "" : "s"} (${fmtObj.label}).`);
       toast(`Processed ${outputs.length} image${outputs.length === 1 ? "" : "s"}!`, "ok");
@@ -376,6 +384,7 @@
       console.error(err);
       toast("Processing error: " + (err.message || err), "err");
     } finally {
+      if (job) job.finish();
       busy = false;
       renderAll();
     }
@@ -490,6 +499,7 @@
       $("#wm-open2").addEventListener("click", pick);
       $("#wm-clear").addEventListener("click", resetAll);
       $("#wm-run").addEventListener("click", processAll);
+      job = MF.createJob({ anchor: "#wm-run", onStatus: setStatus });
       $("#wm-zip").addEventListener("click", downloadZip);
       if ($("#wm-send")) $("#wm-send").addEventListener("click", () => {
         MF.pickSendTarget("image", outputs.map((o) => ({ blob: o.blob, name: o.name })));

@@ -23,6 +23,7 @@
   let items = []; // [{id, file, name, srcExt, size, width, height, srcUrl, status, outBlob, outUrl, outName, outSize, outW, outH, note}]
   let nextId = 1;
   let busy = false;
+  let job = null;
 
   const settings = Object.assign({}, DEFAULT_SETTINGS, MF.store.get("img_convert", {}));
   const saveSettings = () => MF.store.set("img_convert", settings);
@@ -293,13 +294,23 @@
   async function startConversion() {
     if (busy || !items.length) return;
     busy = true;
+    if (job) job.start();
     const fmtObj = TARGET_FORMATS.find((f) => f.id === settings.format) || TARGET_FORMATS[1];
+    const fmtChanged = items.some((x) => x.status === "done" && x.outFmt !== fmtObj.label);
+    const allDone = items.every((x) => x.status === "done");
+    if (fmtChanged || allDone) {
+      for (const x of items) {
+        if (x.outUrl) { URL.revokeObjectURL(x.outUrl); x.outUrl = null; }
+        x.outBlob = null; x.status = "waiting";
+      }
+    }
+    const todo = items.filter((x) => x.status !== "done");
     renderAll();
-    $("#icv-bar").style.width = "0%";
+    $("#icv-bar").style.width = `${Math.round(((items.length - todo.length) / items.length) * 100)}%`;
 
     let doneCount = 0;
     let failedCount = 0;
-    let completed = 0;
+    let completed = items.length - todo.length;
     let idx = 0;
     let uiRaf = 0;
     const scheduleUi = () => {
@@ -311,17 +322,18 @@
         renderQueue();
       });
     };
-    const concurrency = Math.min(6, Math.max(2, navigator.hardwareConcurrency || 4), items.length);
+    const concurrency = Math.min(6, Math.max(2, navigator.hardwareConcurrency || 4), todo.length);
 
     try {
       const work = async () => {
-        while (idx < items.length) {
+        while (idx < todo.length) {
+          if (job && !(await job.checkpoint())) break;
           const i = idx++;
-          const it = items[i];
+          const it = todo[i];
           it.status = "working";
           if (it.outUrl) { URL.revokeObjectURL(it.outUrl); it.outUrl = null; }
           it.outBlob = null;
-          setStatus(`Converting ${i + 1} of ${items.length}: ${it.name} → ${fmtObj.label}…`);
+          setStatus(`Converting ${completed + 1} of ${items.length}: ${it.name} → ${fmtObj.label}…`);
 
           try {
             const res = await convertOne(it, fmtObj);
@@ -345,6 +357,13 @@
       };
       await Promise.all(Array.from({ length: concurrency }, work));
       if (uiRaf) { cancelAnimationFrame(uiRaf); uiRaf = 0; }
+      for (const x of items) if (x.status === "working") x.status = "waiting";
+
+      if (job && job.isStopped()) {
+        setStatus(`Stopped. ${items.filter((x) => x.status === "done").length} of ${items.length} converted.`);
+        toast("Conversion stopped.", "info");
+        return;
+      }
       $("#icv-bar").style.width = "100%";
 
       if (doneCount) {
@@ -356,6 +375,7 @@
         setStatus("Conversion finished with errors.");
       }
     } finally {
+      if (job) job.finish();
       busy = false;
       renderAll();
     }
@@ -533,6 +553,7 @@
       $("#icv-folder").addEventListener("click", () => pick(true));
       $("#icv-clear").addEventListener("click", resetAll);
       $("#icv-start").addEventListener("click", startConversion);
+      job = MF.createJob({ anchor: "#icv-start", onStatus: setStatus });
       $("#icv-zip").addEventListener("click", downloadAllZip);
       if ($("#icv-send")) $("#icv-send").addEventListener("click", () => {
         const ready = items.filter((x) => x.outBlob).map((x) => ({ blob: x.outBlob, name: x.outName }));

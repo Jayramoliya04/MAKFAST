@@ -23,6 +23,7 @@
   let pane = "preview";    // "preview" | "gallery"
   let busy = false;
   let resetToken = 0;
+  let job = null;
   let observer = null;
   const thumbMap = new Map();
 
@@ -218,6 +219,7 @@
 
   function resetAll() {
     resetToken++;
+    if (job) job.stop();
     busy = false;
     clearLoadedPdf();
     Object.assign(settings, DEFAULT_SETTINGS);
@@ -516,6 +518,7 @@
 
     const runToken = resetToken;
     busy = true;
+    if (job) job.start();
     revokeConverted();
     paintSettings();
     paintPaneTabs();
@@ -526,7 +529,7 @@
       const MAX_CANVAS_PIXELS = 16_000_000;
       const results = [];
       for (let i = 0; i < targetPages.length; i++) {
-        if (runToken !== resetToken) return;
+        if (runToken !== resetToken || (job && !(await job.checkpoint()))) break;
         const pageNum = targetPages[i];
         setStatus(`Converting page ${pageNum} (${i + 1} of ${targetPages.length})…`);
         const page = await pdfDoc.getPage(pageNum);
@@ -573,6 +576,12 @@
       }
 
       if (runToken !== resetToken) return;
+      if (job && job.isStopped()) {
+        if (results.length) { converted = results; pane = "gallery"; }
+        setStatus(`Stopped. ${results.length} of ${targetPages.length} page${targetPages.length === 1 ? "" : "s"} converted.`);
+        toast("Conversion stopped.", "info");
+        return;
+      }
       converted = results;
       pane = "gallery";
       MF.stats.record(results.length, 0);
@@ -584,6 +593,7 @@
       toast("Conversion failed: " + (err.message || err), "err");
       setStatus("Conversion error.");
     } finally {
+      if (job) job.finish();
       if (runToken === resetToken) {
         busy = false;
         renderAll();
@@ -687,6 +697,7 @@
       $("#p2i-replace").addEventListener("click", browse);
       $("#p2i-remove").addEventListener("click", resetAll);
       $("#p2i-clear").addEventListener("click", resetAll);
+      job = MF.createJob({ anchor: "#p2i-convert", onStatus: setStatus });
 
       // Output format chips
       const fmtBox = $("#p2i-format");

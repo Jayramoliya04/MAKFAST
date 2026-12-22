@@ -350,7 +350,7 @@
     running = true; paused = false; stopped = false;
     startedAt = performance.now();
     startCount = items.filter((i) => i.status === "done" || i.status === "failed" || i.status === "skipped").length;
-    $("#c-start").hidden = true; $("#c-running").hidden = false; $("#c-pause").textContent = "Pause";
+    $("#c-start").hidden = true; $("#c-running").hidden = false; $("#c-pause").textContent = "Pause"; $("#c-pause").classList.remove("primary");
     log(`Started: max ${kb} KB, ${fmt.label} (${WORKER_COUNT} parallel workers).`);
     refresh();
 
@@ -366,7 +366,7 @@
         const it = queue[index++];
         if (!items.includes(it)) continue;   // cleared meanwhile
         it.status = "working"; paintRow(it);
-        status(`Compressing (${index}/${queue.length}) ${it.file.name}…`);
+        if (!paused && !stopped) status(`Compressing (${index}/${queue.length}) ${it.file.name}…`);
         try {
           const { blob, note } = worker
             ? await worker.run(it.file, target, fmt.mime)
@@ -444,6 +444,7 @@
     $("#c-start").hidden = false;
     $("#c-running").hidden = true;
     $("#c-pause").textContent = "Pause";
+    $("#c-pause").classList.remove("primary");
     for (const it of items) { URL.revokeObjectURL(it.url); if (it.outUrl) URL.revokeObjectURL(it.outUrl); }
     items = [];
     $("#c-queue").innerHTML = "";
@@ -479,7 +480,12 @@
       $("#c-files").addEventListener("click", async () => addFiles(await MF.pickFiles({ accept: "image/*" })));
       $("#c-folder").addEventListener("click", async () => addFiles(await MF.pickFiles({ directory: true })));
       $("#c-start").addEventListener("click", start);
-      $("#c-pause").addEventListener("click", () => { paused = !paused; $("#c-pause").textContent = paused ? "Resume" : "Pause"; status(paused ? "Paused." : "Resuming…"); });
+      $("#c-pause").addEventListener("click", () => {
+        paused = !paused;
+        $("#c-pause").textContent = paused ? "Resume" : "Pause";
+        $("#c-pause").classList.toggle("primary", paused);
+        status(paused ? "Paused — click Resume to continue or Stop to cancel." : "Resuming…");
+      });
       $("#c-stop").addEventListener("click", () => { stopped = true; status("Stopping…"); });
       $("#c-clear").addEventListener("click", clearAll);
       $("#c-zip").addEventListener("click", downloadZip);

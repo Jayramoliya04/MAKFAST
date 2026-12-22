@@ -15,6 +15,7 @@
   let items = []; // [{id, name, size, bytes, doc, pageCount, encrypted, status, outBlob, outName, outSize}]
   let nextId = 1;
   let busy = false;
+  let job = null;
 
   const settings = Object.assign({}, DEFAULT_SETTINGS, MF.store.get("pdf_compress", {}));
   const saveSettings = () => MF.store.set("pdf_compress", settings);
@@ -171,6 +172,7 @@
     const q = qualityPct / 100;
 
     for (let p = 1; p <= it.pageCount; p++) {
+      if (job && !(await job.checkpoint())) return null;
       onPageProgress(p, it.pageCount);
       const page = await it.doc.getPage(p);
       const baseVp = page.getViewport({ scale: 1 });
@@ -215,6 +217,7 @@
   async function startCompression() {
     if (busy || !items.length) return;
     busy = true;
+    if (job) job.start();
     renderAll();
     $("#cp-bar").style.width = "0%";
 
@@ -226,6 +229,12 @@
 
     try {
       for (const it of items) {
+        if (it.status === "done" || it.status === "optimal") {
+          donePagesOffset += it.pageCount;
+          compressedCount++;
+          continue;
+        }
+        if (job && !(await job.checkpoint())) break;
         it.status = "working";
         renderQueue();
 
@@ -234,6 +243,10 @@
           $("#cp-bar").style.width = `${Math.round((overall / Math.max(1, totalPages)) * 100)}%`;
           setStatus(`Compressing ${it.name} · Page ${p} of ${total}…`);
         });
+        if (!blob || (job && job.isStopped())) {
+          it.status = "pending";
+          break;
+        }
         donePagesOffset += it.pageCount;
 
         // If already smaller than compressed output (e.g., tiny text-only PDF), keep original bytes cleanly
@@ -250,6 +263,11 @@
         renderAll();
       }
 
+      if (job && job.isStopped()) {
+        setStatus(`Stopped. ${compressedCount} PDF${compressedCount === 1 ? "" : "s"} done.`);
+        toast("Compression stopped.", "info");
+        return;
+      }
       const origTotal = items.reduce((a, x) => a + x.size, 0);
       const outTotal = items.reduce((a, x) => a + (x.outSize || x.size), 0);
       const saved = Math.max(0, origTotal - outTotal);
@@ -261,6 +279,7 @@
       toast("Compression failed: " + (err.message || err), "err");
       setStatus("Compression error.");
     } finally {
+      if (job) job.finish();
       busy = false;
       renderAll();
     }
@@ -411,6 +430,7 @@
       $("#cp-open2").addEventListener("click", pick);
       $("#cp-clear").addEventListener("click", resetAll);
       $("#cp-start").addEventListener("click", startCompression);
+      job = MF.createJob({ anchor: "#cp-start", onStatus: setStatus });
       $("#cp-zip").addEventListener("click", downloadAllZip);
       if ($("#cp-send")) $("#cp-send").addEventListener("click", () => {
         const ready = items.filter((x) => x.outBlob).map((x) => ({ blob: x.outBlob, name: x.outName }));

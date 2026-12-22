@@ -26,6 +26,7 @@
   let busy = false;
   let ffmpegInst = null;
   let fetchFileFn = null;
+  let job = null;
 
   const settings = Object.assign({}, DEFAULT_SETTINGS, MF.store.get("video_studio", {}));
   const saveSettings = () => MF.store.set("video_studio", settings);
@@ -103,6 +104,7 @@
     if (busy || !srcFile) return;
     busy = true;
     renderControls();
+    if (job) job.start();
     $("#vs-log").replaceChildren();
 
     const qObj = QUALITIES.find((q) => q.id === settings.quality) || QUALITIES[0];
@@ -161,11 +163,14 @@
 
     try {
       const { ffmpeg, fetchFile } = await ensureFfmpeg();
+      if (job && job.isStopped()) return;
       setStatus(`Loading ${srcFile.name} into WASM memory…`);
       await ffmpeg.writeFile(inFile, await fetchFile(srcFile));
+      if (job && job.isStopped()) return;
       setStatus("Encoding locally in browser…");
       logLine(`ffmpeg ${args.join(" ")}`);
       const code = await ffmpeg.exec(args);
+      if (job && job.isStopped()) return;
       if (code !== 0) throw new Error(`FFmpeg exited with code ${code}`);
 
       const data = await ffmpeg.readFile(outFile);
@@ -184,14 +189,21 @@
       setStatus(`Finished! ${outName} (${formatSize(outBlob.size)})`);
       toast(`Video processed cleanly: ${outName}!`, "ok");
     } catch (err) {
-      console.error(err);
-      $("#vs-bar").style.width = "0%";
-      const msg = err && /fetch|network|import|Worker/i.test(String(err.message || ""))
-        ? "Could not load FFmpeg.wasm from CDN (check internet or browser worker permissions)."
-        : `Video processing failed: ${err.message || err}`;
-      setStatus(msg);
-      toast(msg, "err");
+      if (job && job.isStopped()) {
+        $("#vs-bar").style.width = "0%";
+        setStatus("Stopped.");
+        toast("Video processing stopped.", "info");
+      } else {
+        console.error(err);
+        $("#vs-bar").style.width = "0%";
+        const msg = err && /fetch|network|import|Worker/i.test(String(err.message || ""))
+          ? "Could not load FFmpeg.wasm from CDN (check internet or browser worker permissions)."
+          : `Video processing failed: ${err.message || err}`;
+        setStatus(msg);
+        toast(msg, "err");
+      }
     } finally {
+      if (job) job.finish();
       busy = false;
       renderAll();
     }
@@ -279,6 +291,17 @@
       $("#vs-open2").addEventListener("click", browse);
       $("#vs-clear").addEventListener("click", resetAll);
       $("#vs-run").addEventListener("click", processVideo);
+      job = MF.createJob({
+        anchor: "#vs-run",
+        allowPause: false,
+        onStatus: setStatus,
+        onStop: () => {
+          if (ffmpegInst) {
+            try { ffmpegInst.terminate(); } catch (e) {}
+            ffmpegInst = null;
+          }
+        },
+      });
       $("#vs-dl").addEventListener("click", () => {
         if (outBlob) MF.download(outBlob, outName);
       });
