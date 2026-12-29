@@ -1593,6 +1593,7 @@
         color: TOOL_META[id].color,
         run: () => { location.hash = "#/" + id; },
       })),
+      { id: "help", label: "Help, Report Problem / Request Tool", sub: "Email mr.ramoliya04@gmail.com", badge: "Support", color: "var(--info)", run: () => MF.openHelpModal() },
       { id: "settings", label: "Settings & Custom Order", sub: "Theme, motion, menu ordering", badge: "", color: "var(--accent)", run: () => { location.hash = "#/settings"; } },
       { id: "theme-dark", label: "Switch to Dark Mode", sub: "Theme preference", badge: "", color: "var(--cyan)", run: () => { applyThemeChoice("dark"); MF.toast("Theme set to Dark Mode.", "ok"); } },
       { id: "theme-light", label: "Switch to Light Mode", sub: "Theme preference", badge: "", color: "var(--warning)", run: () => { applyThemeChoice("light"); MF.toast("Theme set to Light Mode.", "ok"); } },
@@ -1646,6 +1647,166 @@
     ]);
     close = MF.modal("Quick Launch (Ctrl+K)", wrap);
     setTimeout(() => input.focus(), 20);
+  };
+
+  /* -------------------------------------------------------------- help & feedback */
+  const SUPPORT_EMAIL = "mr.ramoliya04@gmail.com";
+  MF.SUPPORT_EMAIL = SUPPORT_EMAIL;
+
+  async function copyTextToClipboard(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {}
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;left:-9999px;top:-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  MF.openHelpModal = function (defaultTopic) {
+    if ($("#help-modal-wrap")) return;
+    const topics = [
+      { id: "bug", label: "Tool Not Working / Problem", tag: "Bug Report" },
+      { id: "feature", label: "Request a New Tool", tag: "New Tool Request" },
+      { id: "feedback", label: "Feedback / Question", tag: "Feedback" },
+    ];
+    let topic = topics.some((t) => t.id === defaultTopic) ? defaultTopic : "bug";
+
+    const topicHost = MF.el("div", { class: "chips", style: { marginBottom: "12px" } });
+    const toolSelect = MF.el("select", { class: "field", id: "help-tool", style: { marginBottom: "10px" } }, [
+      MF.el("option", { value: "general" }, "Whole App / General"),
+      MF.el("option", { value: "new-tool" }, "New Tool Suggestion"),
+      ...toolOrder.map((id) => MF.el("option", { value: id }, TOOL_META[id].name)),
+    ]);
+    if (topic === "feature") toolSelect.value = "new-tool";
+    else if (current && TOOL_META[current]) toolSelect.value = current;
+
+    const paintTopics = () => {
+      topicHost.replaceChildren(...topics.map((t) => MF.el("button", {
+        class: "chip" + (t.id === topic ? " on" : ""),
+        type: "button",
+        "data-topic": t.id,
+        onclick: () => {
+          topic = t.id;
+          if (topic === "feature" && (toolSelect.value === "general" || !current || current === "home")) {
+            toolSelect.value = "new-tool";
+          } else if (topic === "bug" && toolSelect.value === "new-tool") {
+            toolSelect.value = (current && TOOL_META[current]) ? current : "general";
+          }
+          paintTopics();
+        },
+      }, t.label)));
+    };
+    paintTopics();
+
+    const fromInput = MF.el("input", {
+      class: "field", id: "help-from", type: "text",
+      placeholder: "Your name or email (optional)",
+      style: { marginBottom: "10px" },
+    });
+    const msgInput = MF.el("textarea", {
+      class: "field help-textarea", id: "help-msg", rows: "4",
+      placeholder: "Tell us what problem happened, which file/format gave trouble, or what new tool you want added…",
+    });
+
+    const buildMailPayload = () => {
+      const text = (msgInput.value || "").trim();
+      if (!text) {
+        MF.toast("Please describe your problem or tool request first.", "info");
+        msgInput.focus();
+        return null;
+      }
+      const topicObj = topics.find((t) => t.id === topic) || topics[0];
+      const toolLabel = toolSelect.options[toolSelect.selectedIndex]?.textContent || "General";
+      const fromText = (fromInput.value || "").trim();
+      const subject = `[MAKFAST ${topicObj.tag}] ${toolLabel}`;
+      const lines = [
+        `Type: ${topicObj.tag}`,
+        `Tool: ${toolLabel}`,
+        fromText ? `From: ${fromText}` : null,
+        "",
+        "Details:",
+        text,
+        "",
+        "---",
+        `App: MAKFAST v4.1.5 · Active tab: ${current || "home"}`,
+        `Screen: ${window.innerWidth}x${window.innerHeight} · Platform: ${navigator.platform || "Web"}`,
+      ].filter((l) => l !== null);
+      return { subject, body: lines.join("\n") };
+    };
+
+    const emailPill = MF.el("div", { class: "help-email-box" }, [
+      MF.el("div", { class: "help-email-meta" }, [
+        MF.el("span", { class: "label", style: { margin: "0 0 2px" } }, "Developer Support Email"),
+        MF.el("b", { id: "help-email-text" }, SUPPORT_EMAIL),
+      ]),
+      MF.el("button", {
+        class: "btn small", type: "button", id: "help-copy-email",
+        onclick: async () => {
+          const ok = await copyTextToClipboard(SUPPORT_EMAIL);
+          MF.toast(ok ? `Copied ${SUPPORT_EMAIL}` : SUPPORT_EMAIL, ok ? "ok" : "info");
+        },
+      }, "Copy Email"),
+    ]);
+
+    const btnGmail = MF.el("button", {
+      class: "btn primary grow", type: "button", id: "help-send-gmail",
+      onclick: () => {
+        const p = buildMailPayload();
+        if (!p) return;
+        const url = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(SUPPORT_EMAIL)}&su=${encodeURIComponent(p.subject)}&body=${encodeURIComponent(p.body)}`;
+        window.open(url, "_blank", "noopener,noreferrer");
+        MF.toast("Opening Gmail compose…", "ok");
+      },
+    }, "Send via Gmail");
+
+    const btnMailto = MF.el("button", {
+      class: "btn", type: "button", id: "help-send-mail",
+      onclick: () => {
+        const p = buildMailPayload();
+        if (!p) return;
+        const a = document.createElement("a");
+        a.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(p.subject)}&body=${encodeURIComponent(p.body)}`;
+        a.click();
+        MF.toast("Opening your mail app…", "info");
+      },
+    }, "Open Mail App");
+
+    const btnCopyAll = MF.el("button", {
+      class: "btn", type: "button", id: "help-copy-msg",
+      onclick: async () => {
+        const p = buildMailPayload();
+        if (!p) return;
+        const full = `To: ${SUPPORT_EMAIL}\nSubject: ${p.subject}\n\n${p.body}`;
+        const ok = await copyTextToClipboard(full);
+        MF.toast(ok ? "Copied! Paste it in Gmail or WhatsApp." : "Could not access clipboard.", ok ? "ok" : "err");
+      },
+    }, "Copy Message");
+
+    const wrap = MF.el("div", { id: "help-modal-wrap", class: "help-modal" }, [
+      emailPill,
+      MF.el("span", { class: "label" }, "1. What can we help you with?"),
+      topicHost,
+      MF.el("span", { class: "label" }, "2. Related Tool"),
+      toolSelect,
+      MF.el("span", { class: "label" }, "3. Message / Issue / Tool Idea"),
+      fromInput,
+      msgInput,
+      MF.el("div", { class: "row wrap", style: { marginTop: "12px", gap: "8px" } }, [btnGmail, btnMailto, btnCopyAll]),
+      MF.el("p", { class: "hint", style: { marginTop: "10px" } }, "No files are ever uploaded automatically. Only the text you write is shared with the developer."),
+    ]);
+    MF.modal("Help, Bug Report & Tool Request", wrap);
+    setTimeout(() => msgInput.focus(), 20);
   };
 
   document.addEventListener("keydown", (e) => {
@@ -1812,6 +1973,9 @@
     renderLocalStats();
     for (const btn of $$("#install-btn, #st-install-btn")) btn.addEventListener("click", triggerInstall);
     if ($("#cmd-trigger")) $("#cmd-trigger").addEventListener("click", MF.openCommandPalette);
+    for (const btn of $$("#help-trigger, #mob-help-trigger, #st-help-btn")) {
+      btn.addEventListener("click", () => MF.openHelpModal());
+    }
     if ($("#home-drop-hub")) MF.dropZone($("#home-drop-hub"), (files) => routeIncomingFiles(files, "Dropped"));
     if ($("#home-browse-any")) {
       $("#home-browse-any").addEventListener("click", async () => {
