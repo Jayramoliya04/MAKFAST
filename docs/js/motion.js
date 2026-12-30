@@ -255,18 +255,29 @@
     let activeCat = "all";
     const apply = () => {
       const q = (search.value || "").trim().toLowerCase();
+      const favSet = new Set(typeof MF.getFavorites === "function" ? MF.getFavorites() : []);
       let visible = 0;
       for (const tile of tiles) {
+        const id = (tile.getAttribute("href") || "").replace(/^#\/?/, "");
         const cats = (tile.dataset.cat || "all").split(/\s+/);
         const text = (tile.textContent || "").toLowerCase();
-        const matchCat = activeCat === "all" || cats.includes(activeCat);
+        const matchCat = activeCat === "all"
+          ? true
+          : (activeCat === "pinned" ? favSet.has(id) : cats.includes(activeCat));
         const matchQuery = !q || text.includes(q);
         const show = matchCat && matchQuery;
         tile.hidden = !show;
         if (show) visible++;
       }
       const emptyMsg = $("#home-no-match");
-      if (emptyMsg) emptyMsg.hidden = visible > 0;
+      if (emptyMsg) {
+        emptyMsg.hidden = visible > 0;
+        if (activeCat === "pinned" && !favSet.size) {
+          emptyMsg.textContent = "No pinned tools yet — click the ★ star on any tool card to pin it here.";
+        } else {
+          emptyMsg.textContent = "No matching tools found. Clear the search box to see all 24 tools.";
+        }
+      }
     };
 
     for (const c of chips) {
@@ -277,6 +288,8 @@
       });
     }
     search.addEventListener("input", apply);
+    window.addEventListener("mf-pinned-change", apply);
+    apply();
   }
 
   function initHeroSpotlight() {

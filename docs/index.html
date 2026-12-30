@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/cropper.min.css">
-<link rel="stylesheet" href="css/app.css?v=4.2.1">
+<link rel="stylesheet" href="css/app.css?v=4.4.0">
 <script>
   // apply saved theme, motion & accent glow before paint
   try {
@@ -77,6 +77,10 @@
     <symbol id="i-text" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 12h8M8 16h8M8 20h4"/></g></symbol>
     <symbol id="i-bgremove" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4-1 2-2 1 2 1 1 2 1-2 2-1-2-1-1-2z"/><path d="M4 20 14 10"/><path d="M11 7 7 11l6 6 4-4-6-6z"/><path d="M18 15v6M15 18h6"/></g></symbol>
     <symbol id="i-grid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="8" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></g></symbol>
+    <symbol id="i-idcard" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5"/><circle cx="8" cy="11.5" r="2"/><path d="M5.5 16c.6-1.3 1.5-2 2.5-2s1.9.7 2.5 2M13.5 10h5M13.5 14h4"/></g></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></g></symbol>
+    <symbol id="i-redact" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="6" y="8" width="12" height="4" fill="currentColor"/><path d="M6 15h8"/></g></symbol>
+    <symbol id="i-rename" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></g></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/></g></symbol>
     <symbol id="i-video" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="15" height="14" rx="2.5"/><path d="m17 10 5-3v10l-5-3Z"/></g></symbol>
     <symbol id="i-zip" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M10 9h2M12 12h-2M10 15h2M11 18v2"/></g></symbol>
@@ -119,6 +123,7 @@
       <a href="#/compressor" data-page="compressor" style="--tool: var(--c-compressor)"><span class="ico"><svg width="18" height="18"><use href="#i-image"/></svg></span>Image Compressor<span class="num">2</span></a>
       <a href="#/image-resizer" data-page="image-resizer" style="--tool: var(--c-resizer)"><span class="ico"><svg width="18" height="18"><use href="#i-resize"/></svg></span>Image Resizer<span class="num">3</span></a>
       <a href="#/passport-sheet" data-page="passport-sheet" style="--tool: var(--c-passportsheet)"><span class="ico"><svg width="18" height="18"><use href="#i-grid"/></svg></span>Passport Sheet<span class="num">4</span></a>
+      <a href="#/id-card-sheet" data-page="id-card-sheet" style="--tool: var(--c-idcard)"><span class="ico"><svg width="18" height="18"><use href="#i-idcard"/></svg></span>ID Card A4 Sheet</a>
       <a href="#/bg-remover" data-page="bg-remover" style="--tool: var(--c-bgremove)"><span class="ico"><svg width="18" height="18"><use href="#i-bgremove"/></svg></span>AI BG Remover<span class="num">5</span></a>
       <a href="#/pdf" data-page="pdf" style="--tool: var(--c-pdf)"><span class="ico"><svg width="18" height="18"><use href="#i-pdf"/></svg></span>PDF Tools<span class="num">6</span></a>
       <a href="#/pdf-to-image" data-page="pdf-to-image" style="--tool: var(--c-pdf2img)"><span class="ico"><svg width="18" height="18"><use href="#i-pdf2img"/></svg></span>PDF to Image<span class="num">7</span></a>
@@ -130,10 +135,13 @@
       <a href="#/pdf-security" data-page="pdf-security" style="--tool: var(--c-pdfsec)"><span class="ico"><svg width="18" height="18"><use href="#i-lock"/></svg></span>PDF Lock &amp; Unlock</a>
       <a href="#/pdf-text" data-page="pdf-text" style="--tool: var(--c-pdftext)"><span class="ico"><svg width="18" height="18"><use href="#i-text"/></svg></span>PDF Text &amp; OCR</a>
       <a href="#/privacy-cleaner" data-page="privacy-cleaner" style="--tool: var(--c-privacy)"><span class="ico"><svg width="18" height="18"><use href="#i-shield"/></svg></span>Privacy Cleaner</a>
+      <a href="#/pdf-redact" data-page="pdf-redact" style="--tool: var(--c-redact)"><span class="ico"><svg width="18" height="18"><use href="#i-redact"/></svg></span>PDF Redact</a>
       <a href="#/image-converter" data-page="image-converter" style="--tool: var(--c-imgconvert)"><span class="ico"><svg width="18" height="18"><use href="#i-convert"/></svg></span>Image Converter</a>
       <a href="#/video-studio" data-page="video-studio" style="--tool: var(--c-videostudio)"><span class="ico"><svg width="18" height="18"><use href="#i-video"/></svg></span>Video Studio</a>
+      <a href="#/audio-studio" data-page="audio-studio" style="--tool: var(--c-audiostudio)"><span class="ico"><svg width="18" height="18"><use href="#i-audio"/></svg></span>Audio Cutter &amp; MP3</a>
       <a href="#/zip-compressor" data-page="zip-compressor" style="--tool: var(--c-zipcompress)"><span class="ico"><svg width="18" height="18"><use href="#i-zip"/></svg></span>ZIP Compressor</a>
       <a href="#/qr-generator" data-page="qr-generator" style="--tool: var(--c-qr)"><span class="ico"><svg width="18" height="18"><use href="#i-qr"/></svg></span>QR Studio</a>
+      <a href="#/file-renamer" data-page="file-renamer" style="--tool: var(--c-renamer)"><span class="ico"><svg width="18" height="18"><use href="#i-rename"/></svg></span>Bulk Renamer</a>
       <a href="#/watermark" data-page="watermark" style="--tool: var(--c-studio)"><span class="ico"><svg width="18" height="18"><use href="#i-studio"/></svg></span>Watermark Studio</a>
       <a href="#/crop" data-page="crop" style="--tool: var(--c-cropper)"><span class="ico"><svg width="18" height="18"><use href="#i-crop"/></svg></span>Image Crop</a>
     </nav>
@@ -145,7 +153,7 @@
         <a class="btn small grow settings-link" href="#/settings" data-page="settings"><svg width="15" height="15"><use href="#i-settings"/></svg>Settings</a>
         <a class="btn small settings-link" href="#/help" data-page="help" id="help-trigger" title="Help, Report Problem or Request Tool" aria-label="Help & Support"><svg width="15" height="15"><use href="#i-help"/></svg>Help</a>
       </div>
-      <div class="ver">v4.2.1 · 20 TOOLS</div>
+      <div class="ver">v4.4.0 · 24 TOOLS</div>
     </div>
   </aside>
 
@@ -184,14 +192,14 @@
           <div class="hub-formats">
             <span class="pill">JPG · PNG · HEIC</span>
             <span class="pill">PDF · OCR · LOCK</span>
-            <span class="pill">ZIP ≤25GB · MP4</span>
+            <span class="pill">ZIP ≤25GB · MP4 · MP3</span>
           </div>
           <div class="hub-actions">
             <button class="btn primary small" type="button" id="home-browse-any"><svg width="14" height="14"><use href="#i-folder"/></svg>Browse Any File</button>
             <span class="hint" style="margin:0">or press <b>Ctrl+V</b> anywhere</span>
           </div>
           <div class="hub-badges">
-            <span><i>●</i> 20 Tools</span>
+            <span><i>●</i> 24 Tools</span>
             <span><i>●</i> 100% On-Device</span>
             <span><i>●</i> Zero Uploads</span>
           </div>
@@ -199,12 +207,18 @@
       </div>
       <div class="home-bar glass">
         <div class="chips" id="home-filter">
-          <button class="chip on" type="button" data-cat="all">All (20)</button>
-          <button class="chip" type="button" data-cat="pdf">PDF Tools (10)</button>
-          <button class="chip" type="button" data-cat="image">Image Tools (8)</button>
-          <button class="chip" type="button" data-cat="archive">ZIP / Video / QR (3)</button>
+          <button class="chip on" type="button" data-cat="all">All (24)</button>
+          <button class="chip" type="button" data-cat="pinned" id="home-pinned-chip">★ Pinned (0)</button>
+          <button class="chip" type="button" data-cat="pdf">PDF Tools (11)</button>
+          <button class="chip" type="button" data-cat="image">Image Tools (9)</button>
+          <button class="chip" type="button" data-cat="archive">Audio / Video / ZIP (5)</button>
         </div>
         <input class="field home-search" id="home-search" type="search" placeholder="Search tools… (Ctrl+K)" aria-label="Search tools">
+      </div>
+      <div class="recent-bar" id="home-recent-bar" hidden>
+        <span class="recent-lbl">Recent</span>
+        <div class="recent-list" id="home-recent-list"></div>
+        <button class="btn small ghost" type="button" id="home-recent-clear" title="Clear recent tools" style="min-height:26px; padding:4px 10px; font-size:10.5px">Clear</button>
       </div>
       <div class="tiles">
         <a class="tile glass" href="#/compressor" data-cat="image" style="--tool: var(--c-compressor); --i: 0">
@@ -218,6 +232,10 @@
         <a class="tile glass" href="#/passport-sheet" data-cat="image" style="--tool: var(--c-passportsheet); --i: 2">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-grid"/></svg></div><span class="mod">PRINT · A4 SHEET</span></div>
           <h3>Passport A4 Sheet</h3><p>Arrange 6–30 passport photos on A4 / 4×6 paper with cut guides &amp; PDF export.</p><span class="open">OPEN ▶</span>
+        </a>
+        <a class="tile glass" href="#/id-card-sheet" data-cat="image" style="--tool: var(--c-idcard); --i: 3">
+          <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-idcard"/></svg></div><span class="mod">AADHAAR · PAN</span></div>
+          <h3>ID Card A4 Sheet</h3><p>Place Front &amp; Back ID card photos at exact 85.6×54mm size on A4 print PDF.</p><span class="open">OPEN ▶</span>
         </a>
         <a class="tile glass" href="#/bg-remover" data-cat="image" style="--tool: var(--c-bgremove); --i: 3">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-bgremove"/></svg></div><span class="mod">AI · CUTOUT</span></div>
@@ -263,6 +281,10 @@
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-shield"/></svg></div><span class="mod">PRIVACY</span></div>
           <h3>Privacy Cleaner</h3><p>Strip GPS location, camera EXIF &amp; PDF author metadata losslessly.</p><span class="open">OPEN ▶</span>
         </a>
+        <a class="tile glass" href="#/pdf-redact" data-cat="pdf" style="--tool: var(--c-redact); --i: 13">
+          <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-redact"/></svg></div><span class="mod">BLACKOUT · BLUR</span></div>
+          <h3>PDF Redact / Hide</h3><p>Draw permanent black-out or mosaic boxes to hide private info in PDFs.</p><span class="open">OPEN ▶</span>
+        </a>
         <a class="tile glass" href="#/image-converter" data-cat="image" style="--tool: var(--c-imgconvert); --i: 13">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-convert"/></svg></div><span class="mod">HEIC + MORE</span></div>
           <h3>Image Converter</h3><p>Convert HEIC, PNG, JPG, WEBP, SVG, BMP &amp; ICO to your target format.</p><span class="open">OPEN ▶</span>
@@ -271,6 +293,10 @@
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-video"/></svg></div><span class="mod">REELS · WASM</span></div>
           <h3>Reels Video Studio</h3><p>Compress MP4, crop 9:16 Reels, convert Video → GIF or MP3 in browser.</p><span class="open">OPEN ▶</span>
         </a>
+        <a class="tile glass" href="#/audio-studio" data-cat="archive audio" style="--tool: var(--c-audiostudio); --i: 15">
+          <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-audio"/></svg></div><span class="mod">MP3 · OFFLINE</span></div>
+          <h3>Audio Cutter &amp; MP3</h3><p>Trim waveform clips, boost volume &amp; compress MP3 / WAV locally offline.</p><span class="open">OPEN ▶</span>
+        </a>
         <a class="tile glass" href="#/zip-compressor" data-cat="archive" style="--tool: var(--c-zipcompress); --i: 15">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-zip"/></svg></div><span class="mod">UP TO 25 GB</span></div>
           <h3>ZIP Compressor</h3><p>Shrink large ZIPs up to 25 GB via streaming DEFLATE, photo shrink, or split parts.</p><span class="open">OPEN ▶</span>
@@ -278,6 +304,10 @@
         <a class="tile glass" href="#/qr-generator" data-cat="archive" style="--tool: var(--c-qr); --i: 16">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-qr"/></svg></div><span class="mod">UPI · WIFI · LOGO</span></div>
           <h3>QR Code Studio</h3><p>Create UPI payment, WiFi, WhatsApp &amp; link QRs with custom center logo.</p><span class="open">OPEN ▶</span>
+        </a>
+        <a class="tile glass" href="#/file-renamer" data-cat="archive" style="--tool: var(--c-renamer); --i: 17">
+          <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-rename"/></svg></div><span class="mod">BATCH → ZIP</span></div>
+          <h3>Bulk File Renamer</h3><p>Rename 100s files/folders at once with prefix, numbering &amp; find-replace.</p><span class="open">OPEN ▶</span>
         </a>
         <a class="tile glass" href="#/watermark" data-cat="image" style="--tool: var(--c-studio); --i: 15">
           <div class="top"><div class="badge"><svg width="24" height="24"><use href="#i-studio"/></svg></div><span class="mod">MODULE 09</span></div>
@@ -1438,6 +1468,98 @@
       </div>
     </section>
 
+    <!-- ID CARD / AADHAAR-PAN A4 PRINT SHEET -------------------------- -->
+    <section class="page" data-page="id-card-sheet">
+      <header class="page-head">
+        <div>
+          <div class="tag">// MODULE 21 · ID CARD PRINT STUDIO</div>
+          <h1 class="grad-text">ID Card A4 Print Sheet</h1>
+          <p>Place Front &amp; Back of Aadhaar, PAN, Voter ID, or Driving License at exact CR80 card size on A4 (300 DPI PDF/PNG).</p>
+        </div>
+        <div class="actions">
+          <button class="btn primary" type="button" id="id-pdf" disabled><svg width="16" height="16"><use href="#i-download"/></svg>Save Print PDF</button>
+          <button class="btn" type="button" id="id-png" disabled>Save PNG</button>
+          <button class="btn" type="button" id="id-jpg" disabled>Save JPG</button>
+          <button class="btn" type="button" id="id-swap" disabled>Swap ↔</button>
+          <button class="btn danger" type="button" id="id-clear" disabled><svg width="15" height="15"><use href="#i-x"/></svg>Clear</button>
+        </div>
+      </header>
+
+      <div class="stats">
+        <div class="stat glass" style="--c: var(--c-idcard)"><i class="dot"></i><div><b id="id-stat-size">85.6×54mm</b><span>Card Physical Size</span></div></div>
+        <div class="stat glass" style="--c: var(--info)"><i class="dot"></i><div><b id="id-stat-paper">A4</b><span>Paper Sheet</span></div></div>
+        <div class="stat glass" style="--c: var(--accent)"><i class="dot"></i><div><b id="id-stat-pairs">1 Set</b><span>Front + Back Pairs</span></div></div>
+        <div class="stat glass" style="--c: var(--success)"><i class="dot"></i><div><b id="id-stat-res">2480×3508</b><span>300 DPI Pixels</span></div></div>
+      </div>
+
+      <div class="tool-body left">
+        <div class="panel glass" style="overflow:auto">
+          <span class="label">1. Front &amp; Back Card Photos (or e-ID PDF)</span>
+          <div class="id-slots">
+            <div class="id-slot" id="id-front-slot">
+              <div class="id-slot-head">
+                <b style="font-size:12px">FRONT SIDE</b>
+                <div class="row" style="gap:4px">
+                  <button class="btn small ghost" type="button" id="id-front-rot" disabled title="Rotate 90°" style="min-height:26px; padding:3px 8px">↻</button>
+                  <button class="btn small danger" type="button" id="id-front-clr" disabled title="Remove front" style="min-height:26px; padding:3px 8px">×</button>
+                </div>
+              </div>
+              <div class="id-slot-thumb" id="id-front-thumb"></div>
+              <div class="id-slot-name" id="id-front-name">No front side selected</div>
+              <button class="btn small block" type="button" id="id-front-pick"><svg width="13" height="13"><use href="#i-folder"/></svg>Choose Front</button>
+            </div>
+
+            <div class="id-slot" id="id-back-slot">
+              <div class="id-slot-head">
+                <b style="font-size:12px">BACK SIDE</b>
+                <div class="row" style="gap:4px">
+                  <button class="btn small ghost" type="button" id="id-back-rot" disabled title="Rotate 90°" style="min-height:26px; padding:3px 8px">↻</button>
+                  <button class="btn small danger" type="button" id="id-back-clr" disabled title="Remove back" style="min-height:26px; padding:3px 8px">×</button>
+                </div>
+              </div>
+              <div class="id-slot-thumb" id="id-back-thumb"></div>
+              <div class="id-slot-name" id="id-back-name">Optional back side</div>
+              <button class="btn small block" type="button" id="id-back-pick"><svg width="13" height="13"><use href="#i-folder"/></svg>Choose Back</button>
+            </div>
+          </div>
+
+          <span class="label">2. Card Standard Size</span>
+          <div class="chips" id="id-card-sizes" style="margin-bottom:12px"></div>
+
+          <span class="label">3. Sheet Layout</span>
+          <div class="chips" id="id-layouts" style="margin-bottom:12px"></div>
+
+          <span class="label">4. Image Fit &amp; Gap</span>
+          <div class="chips" id="id-fits" style="margin-bottom:8px"></div>
+          <div class="chips" id="id-gaps" style="margin-bottom:12px"></div>
+
+          <label class="check" style="margin-bottom:6px"><input type="checkbox" id="id-scan">Scan Clean filter (bright &amp; crisp text for print)</label>
+          <label class="check" style="margin-bottom:6px"><input type="checkbox" id="id-border" checked>Thin border around each card</label>
+          <label class="check" style="margin-bottom:6px"><input type="checkbox" id="id-cut" checked>Show dashed scissors cut lines</label>
+          <label class="check" style="margin-bottom:12px"><input type="checkbox" id="id-labels">Print small FRONT / BACK labels</label>
+
+          <div class="status" id="id-status" style="margin-top:auto">Ready. Upload Front &amp; Back ID photos (Aadhaar, PAN, Voter ID, DL) to generate an A4 print sheet.</div>
+        </div>
+
+        <div class="panel glass flush" id="id-drop">
+          <div class="bar">
+            <span class="info" id="id-info">Upload Front &amp; Back ID card photos</span>
+          </div>
+          <div class="sp-drop" style="flex:1; min-height:320px">
+            <div class="empty" id="id-empty">
+              <svg class="big" width="48" height="48"><use href="#i-idcard"/></svg>
+              <h3>Drop Front &amp; Back ID photos (or 2 images at once)</h3>
+              <p>Creates exact-scale 85.6 × 54 mm (Aadhaar / PAN) print sheets on A4 or 4×6 paper @ 300 DPI.</p>
+              <button class="btn primary" type="button" id="id-open2" style="margin-top:12px"><svg width="16" height="16"><use href="#i-folder"/></svg>Browse Front &amp; Back</button>
+            </div>
+            <div class="sp-stage-wrap" id="id-preview-wrap" hidden>
+              <div class="sp-stage" style="background:#fff"><canvas id="id-canvas" style="max-width:100%; max-height:66vh"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- PDF LOCK & UNLOCK --------------------------------------------- -->
     <section class="page" data-page="pdf-security">
       <header class="page-head">
@@ -1578,6 +1700,89 @@
       </div>
     </section>
 
+    <!-- AUDIO CUTTER & MP3 COMPRESSOR ------------------------------- -->
+    <section class="page" data-page="audio-studio">
+      <header class="page-head">
+        <div>
+          <div class="tag">// MODULE 22 · OFFLINE AUDIO ENGINE</div>
+          <h1 class="grad-text">Audio Cutter &amp; MP3 Compressor</h1>
+          <p>Trim audio clips on an interactive waveform, boost volume, add smooth fades &amp; compress to MP3 or WAV 100% offline.</p>
+        </div>
+        <div class="actions">
+          <button class="btn primary" type="button" id="au-open"><svg width="16" height="16"><use href="#i-folder"/></svg>Choose Audio</button>
+          <button class="btn" type="button" id="au-play" disabled>▶ Play Selection</button>
+          <button class="btn" type="button" id="au-download" disabled><svg width="15" height="15"><use href="#i-download"/></svg>Download Output</button>
+          <button class="btn danger" type="button" id="au-clear" disabled><svg width="15" height="15"><use href="#i-x"/></svg>Clear</button>
+        </div>
+      </header>
+
+      <div class="stats">
+        <div class="stat glass" style="--c: var(--info)"><i class="dot"></i><div><b id="au-stat-in">—</b><span>Input Size</span></div></div>
+        <div class="stat glass" style="--c: var(--c-audiostudio)"><i class="dot"></i><div><b id="au-stat-dur">—</b><span>Selected Length</span></div></div>
+        <div class="stat glass" style="--c: var(--accent)"><i class="dot"></i><div><b id="au-stat-spec">128k</b><span>MP3 Quality</span></div></div>
+        <div class="stat glass" style="--c: var(--success)"><i class="dot"></i><div><b id="au-stat-out">—</b><span>Output Size</span></div></div>
+      </div>
+
+      <div class="tool-body left">
+        <div class="panel glass" style="overflow:auto">
+          <span class="label">1. Output Format</span>
+          <div class="chips" id="au-formats" style="margin-bottom:12px"></div>
+
+          <div id="au-bitrate-wrap" style="margin-bottom:12px">
+            <span class="label">2. MP3 Bitrate (Lower = Smaller File)</span>
+            <div class="chips" id="au-bitrates"></div>
+          </div>
+
+          <div id="au-mono-wrap" style="margin-bottom:12px">
+            <label class="check"><input type="checkbox" id="au-mono">Convert to Mono (shrinks voice/podcasts ~50%)</label>
+          </div>
+
+          <div class="row" style="justify-content:space-between; margin-bottom:4px">
+            <span class="label" style="margin:0">3. Volume Boost</span>
+            <span class="pill" id="au-vol-val">100%</span>
+          </div>
+          <input class="range-slider" id="au-vol" type="range" min="50" max="200" step="5" value="100" style="width:100%; margin-bottom:12px">
+
+          <span class="label">4. Fade In &amp; Fade Out</span>
+          <div class="chips" id="au-fades" style="margin-bottom:12px"></div>
+
+          <div class="progress" style="margin-top:auto"><i id="au-bar"></i></div>
+          <div class="status" id="au-status">Ready. Upload MP3, WAV, M4A, OGG, or video audio to cut &amp; compress.</div>
+          <button class="btn primary block" type="button" id="au-run" disabled style="margin-top:10px">
+            <svg width="16" height="16"><use href="#i-rocket"/></svg>Cut &amp; Export Audio
+          </button>
+        </div>
+
+        <div class="panel glass flush" id="au-drop">
+          <div class="empty" id="au-empty" style="flex:1">
+            <svg class="big" width="48" height="48"><use href="#i-audio"/></svg>
+            <h3>Drop an MP3, WAV, M4A, OGG, or MP4 file</h3>
+            <p>100% on-device offline MP3 encoder — drag waveform handles to trim ringtones, voice notes, or reels audio.</p>
+            <button class="btn primary" type="button" id="au-open2" style="margin-top:12px"><svg width="16" height="16"><use href="#i-folder"/></svg>Browse Audio File</button>
+          </div>
+          <div id="au-stage" hidden style="padding:14px; display:flex; flex-direction:column; gap:12px; flex:1; overflow:auto">
+            <div class="au-wave-box">
+              <div class="row" style="justify-content:space-between; margin-bottom:8px">
+                <span class="label" style="margin:0">Waveform · Drag IN / OUT handles</span>
+                <span class="hint" id="au-file-meta" style="margin:0">Ready</span>
+              </div>
+              <canvas class="au-wave" id="au-wave"></canvas>
+              <div class="au-trim-grid">
+                <label><span class="label">Start (mm:ss.d)</span><input class="field" id="au-start-in" type="text" value="00:00.0"></label>
+                <label><span class="label">End (mm:ss.d)</span><input class="field" id="au-end-in" type="text" value="00:00.0"></label>
+                <button class="btn small" type="button" id="au-reset-trim" style="height:40px">Reset Full Clip</button>
+              </div>
+            </div>
+            <div id="au-out-box" hidden>
+              <span class="label">Compressed / Cut Output</span>
+              <audio id="au-player" controls style="width:100%"></audio>
+              <p class="hint" id="au-out-meta" style="margin-top:6px"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- PRIVACY METADATA CLEANER ---------------------------------------- -->
     <section class="page" data-page="privacy-cleaner">
       <header class="page-head">
@@ -1628,6 +1833,76 @@
               <button class="btn primary" type="button" id="pc-open2" style="margin-top:12px"><svg width="16" height="16"><use href="#i-folder"/></svg>Browse Files</button>
             </div>
             <div class="queue" id="pc-list" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PDF REDACT / SENSITIVE INFO HIDE ------------------------------ -->
+    <section class="page" data-page="pdf-redact">
+      <header class="page-head">
+        <div>
+          <div class="tag">// MODULE 23 · PERMANENT REDACTION</div>
+          <h1 class="grad-text">PDF Redact / Info Hide</h1>
+          <p>Draw irreversible black-out, white-mask, or mosaic boxes over Aadhaar, phone, or bank details and wipe hidden PDF text.</p>
+        </div>
+        <div class="actions">
+          <button class="btn primary" type="button" id="pr-open"><svg width="16" height="16"><use href="#i-folder"/></svg>Open PDF</button>
+          <button class="btn" type="button" id="pr-dl" disabled><svg width="15" height="15"><use href="#i-download"/></svg>Download Redacted</button>
+          <button class="btn" type="button" id="pr-send" disabled><svg width="15" height="15"><use href="#i-send"/></svg>Send to →</button>
+          <button class="btn danger" type="button" id="pr-clear" disabled><svg width="15" height="15"><use href="#i-x"/></svg>Clear</button>
+        </div>
+      </header>
+
+      <div class="stats">
+        <div class="stat glass" style="--c: var(--info)"><i class="dot"></i><div><b id="pr-stat-pages">0 / 0</b><span>Page</span></div></div>
+        <div class="stat glass" style="--c: var(--c-redact)"><i class="dot"></i><div><b id="pr-stat-pg-boxes">0</b><span>Masks This Page</span></div></div>
+        <div class="stat glass" style="--c: var(--warning)"><i class="dot"></i><div><b id="pr-stat-total-boxes">0</b><span>Total Masks</span></div></div>
+        <div class="stat glass" style="--c: var(--success)"><i class="dot"></i><div><b id="pr-stat-out">—</b><span>Output PDF</span></div></div>
+      </div>
+
+      <div class="tool-body left">
+        <div class="panel glass" style="overflow:auto">
+          <span class="label">1. Mask Style</span>
+          <div class="chips" id="pr-styles" style="margin-bottom:12px"></div>
+
+          <span class="label">2. Quick Actions</span>
+          <div class="row wrap" style="gap:6px; margin-bottom:12px">
+            <button class="btn small" type="button" id="pr-undo" disabled>Undo Last</button>
+            <button class="btn small" type="button" id="pr-copy-all" disabled>Copy to All Pages</button>
+            <button class="btn small danger" type="button" id="pr-clr-page" disabled>Clear Page</button>
+          </div>
+
+          <span class="label">3. Masks on Current Page</span>
+          <div id="pr-box-list" style="display:flex; flex-direction:column; gap:5px; max-height:160px; overflow:auto; margin-bottom:10px"></div>
+
+          <label class="check" style="margin-bottom:12px"><input type="checkbox" id="pr-flatten">Flatten untouched pages too (max privacy)</label>
+
+          <div class="progress" style="margin-top:auto"><i id="pr-bar"></i></div>
+          <div class="status" id="pr-status">Ready. Open any PDF and drag rectangles over numbers, photos, or text you want permanently hidden.</div>
+          <button class="btn primary block" type="button" id="pr-run" disabled style="margin-top:10px">
+            <svg width="16" height="16"><use href="#i-redact"/></svg>Apply Permanent Redact &amp; Save PDF
+          </button>
+        </div>
+
+        <div class="panel glass flush" id="pr-drop">
+          <div class="bar">
+            <button class="btn small" type="button" id="pr-prev" disabled>‹ Prev</button>
+            <span class="pill" id="pr-page-pill">Page 0 / 0</span>
+            <button class="btn small" type="button" id="pr-next" disabled>Next ›</button>
+            <span class="hint" style="margin:0; text-align:right">Drag on page to draw redaction box</span>
+          </div>
+          <div class="empty" id="pr-empty" style="position:relative; flex:1; min-height:340px">
+            <svg class="big" width="48" height="48"><use href="#i-redact"/></svg>
+            <h3>Drop a PDF to hide sensitive information permanently</h3>
+            <p>Redacted pages burn masks directly into pixels and strip underlying PDF text &amp; metadata.</p>
+            <button class="btn primary" type="button" id="pr-open2" style="margin-top:12px"><svg width="16" height="16"><use href="#i-folder"/></svg>Browse PDF</button>
+          </div>
+          <div class="pr-stage-wrap" id="pr-stage-wrap" hidden>
+            <div class="pr-canvas-box">
+              <canvas id="pr-canvas"></canvas>
+              <canvas id="pr-overlay" class="pr-overlay"></canvas>
+            </div>
           </div>
         </div>
       </div>
@@ -1721,6 +1996,87 @@
           <div style="padding:10px 14px; border-top:1px solid var(--line)" hidden>
             <span class="label" style="margin:0 0 6px">Activity Log</span>
             <div class="log" id="zc-log" style="max-height:110px"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BULK FILE RENAMER (BATCH RENAME -> ZIP) ---------------------- -->
+    <section class="page" data-page="file-renamer">
+      <header class="page-head">
+        <div>
+          <div class="tag">// MODULE 24 · BATCH RENAMER</div>
+          <h1 class="grad-text">Bulk File Renamer</h1>
+          <p>Rename 100s photos, PDFs, or documents at once — prefix, suffix, sequential numbering, find-replace &amp; clean ZIP export.</p>
+        </div>
+        <div class="actions">
+          <button class="btn primary" type="button" id="fr-open"><svg width="16" height="16"><use href="#i-plus"/></svg>Add Files</button>
+          <button class="btn" type="button" id="fr-folder"><svg width="16" height="16"><use href="#i-folder"/></svg>Add Folder</button>
+          <button class="btn danger" type="button" id="fr-clear" disabled><svg width="15" height="15"><use href="#i-x"/></svg>Clear</button>
+        </div>
+      </header>
+
+      <div class="stats">
+        <div class="stat glass" style="--c: var(--info)"><i class="dot"></i><div><b id="fr-stat-count">0</b><span>Files Loaded</span></div></div>
+        <div class="stat glass" style="--c: var(--c-renamer)"><i class="dot"></i><div><b id="fr-stat-changed">0</b><span>Renamed</span></div></div>
+        <div class="stat glass" style="--c: var(--accent)"><i class="dot"></i><div><b id="fr-stat-size">0 B</b><span>Total Size</span></div></div>
+        <div class="stat glass" style="--c: var(--success)"><i class="dot"></i><div><b id="fr-stat-out">—</b><span>Output ZIP</span></div></div>
+      </div>
+
+      <div class="tool-body left">
+        <div class="panel glass" style="overflow:auto">
+          <span class="label">1. Base Name</span>
+          <div class="chips" id="fr-base-modes" style="margin-bottom:8px"></div>
+          <div id="fr-custom-wrap" hidden style="margin-bottom:10px">
+            <input class="field" id="fr-custom-base" type="text" placeholder="Series base name (e.g. product, invoice)">
+          </div>
+
+          <span class="label">2. Find &amp; Replace</span>
+          <div class="row" style="gap:6px; margin-bottom:6px">
+            <input class="field" id="fr-find" type="text" placeholder="Find text…">
+            <input class="field" id="fr-rep" type="text" placeholder="Replace with…">
+          </div>
+          <label class="check" style="margin-bottom:10px"><input type="checkbox" id="fr-case-sens">Case sensitive match</label>
+
+          <span class="label">3. Prefix &amp; Suffix</span>
+          <div class="row" style="gap:6px; margin-bottom:10px">
+            <input class="field" id="fr-prefix" type="text" placeholder="Prefix (e.g. 2026_)">
+            <input class="field" id="fr-suffix" type="text" placeholder="Suffix (e.g. _final)">
+          </div>
+
+          <span class="label">4. Sequential Numbering</span>
+          <div class="chips" id="fr-num-modes" style="margin-bottom:8px"></div>
+          <div class="row" id="fr-num-opts" style="gap:8px; margin-bottom:10px">
+            <label style="flex:1"><span class="label" style="margin:0 0 3px">Start #</span><input class="field" id="fr-num-start" type="number" min="0" value="1"></label>
+            <label style="flex:1"><span class="label" style="margin:0 0 3px">Digits (001=3)</span><input class="field" id="fr-num-digits" type="number" min="1" max="6" value="3"></label>
+          </div>
+
+          <span class="label">5. Case &amp; Cleanup</span>
+          <div class="chips" id="fr-case-modes" style="margin-bottom:8px"></div>
+          <label class="check" style="margin-bottom:8px"><input type="checkbox" id="fr-clean-spaces">Replace spaces &amp; symbols with underscores (_)</label>
+          <input class="field" id="fr-new-ext" type="text" placeholder="Optional extension override (e.g. jpg — blank keeps original)" style="margin-bottom:12px">
+
+          <div class="progress" style="margin-top:auto"><i id="fr-bar"></i></div>
+          <div class="status" id="fr-status">Ready. Add files or a folder to preview and download renamed copies.</div>
+          <button class="btn primary block" type="button" id="fr-run" disabled style="margin-top:10px">
+            <svg width="16" height="16"><use href="#i-download"/></svg>Download Renamed ZIP
+          </button>
+        </div>
+
+        <div class="panel glass flush" id="fr-drop" style="display:flex; flex-direction:column">
+          <div class="bar">
+            <span class="info" id="fr-list-info">No files loaded</span>
+            <button class="btn small" type="button" id="fr-sort-az" disabled>Sort A→Z</button>
+            <button class="btn small" type="button" id="fr-sort-rev" disabled>Reverse</button>
+          </div>
+          <div class="drop" style="border:0; border-radius:0; flex:1; min-height:300px">
+            <div class="empty" id="fr-empty">
+              <svg class="big" width="48" height="48"><use href="#i-rename"/></svg>
+              <h3>Drop any files or folders to batch rename</h3>
+              <p>Live side-by-side preview with automatic duplicate collision protection. Export individual files or one ZIP.</p>
+              <button class="btn primary" type="button" id="fr-open2" style="margin-top:12px"><svg width="16" height="16"><use href="#i-folder"/></svg>Browse Files</button>
+            </div>
+            <div class="queue" id="fr-list" hidden></div>
           </div>
         </div>
       </div>
@@ -1953,6 +2309,7 @@
     <a href="#/compressor" data-page="compressor" style="--tool: var(--c-compressor)"><span class="ico"><svg width="20" height="20"><use href="#i-image"/></svg></span>ImgComp</a>
     <a href="#/image-resizer" data-page="image-resizer" style="--tool: var(--c-resizer)"><span class="ico"><svg width="20" height="20"><use href="#i-resize"/></svg></span>Resize</a>
     <a href="#/passport-sheet" data-page="passport-sheet" style="--tool: var(--c-passportsheet)"><span class="ico"><svg width="20" height="20"><use href="#i-grid"/></svg></span>Passport</a>
+    <a href="#/id-card-sheet" data-page="id-card-sheet" style="--tool: var(--c-idcard)"><span class="ico"><svg width="20" height="20"><use href="#i-idcard"/></svg></span>ID Sheet</a>
     <a href="#/bg-remover" data-page="bg-remover" style="--tool: var(--c-bgremove)"><span class="ico"><svg width="20" height="20"><use href="#i-bgremove"/></svg></span>BGRem</a>
     <a href="#/pdf" data-page="pdf" style="--tool: var(--c-pdf)"><span class="ico"><svg width="20" height="20"><use href="#i-pdf"/></svg></span>PDF Edit</a>
     <a href="#/pdf-to-image" data-page="pdf-to-image" style="--tool: var(--c-pdf2img)"><span class="ico"><svg width="20" height="20"><use href="#i-pdf2img"/></svg></span>PDF→Img</a>
@@ -1964,10 +2321,13 @@
     <a href="#/pdf-security" data-page="pdf-security" style="--tool: var(--c-pdfsec)"><span class="ico"><svg width="20" height="20"><use href="#i-lock"/></svg></span>PDFLock</a>
     <a href="#/pdf-text" data-page="pdf-text" style="--tool: var(--c-pdftext)"><span class="ico"><svg width="20" height="20"><use href="#i-text"/></svg></span>PDF→OCR</a>
     <a href="#/privacy-cleaner" data-page="privacy-cleaner" style="--tool: var(--c-privacy)"><span class="ico"><svg width="20" height="20"><use href="#i-shield"/></svg></span>Privacy</a>
+    <a href="#/pdf-redact" data-page="pdf-redact" style="--tool: var(--c-redact)"><span class="ico"><svg width="20" height="20"><use href="#i-redact"/></svg></span>Redact</a>
     <a href="#/image-converter" data-page="image-converter" style="--tool: var(--c-imgconvert)"><span class="ico"><svg width="20" height="20"><use href="#i-convert"/></svg></span>Convert</a>
     <a href="#/video-studio" data-page="video-studio" style="--tool: var(--c-videostudio)"><span class="ico"><svg width="20" height="20"><use href="#i-video"/></svg></span>Video</a>
+    <a href="#/audio-studio" data-page="audio-studio" style="--tool: var(--c-audiostudio)"><span class="ico"><svg width="20" height="20"><use href="#i-audio"/></svg></span>Audio</a>
     <a href="#/zip-compressor" data-page="zip-compressor" style="--tool: var(--c-zipcompress)"><span class="ico"><svg width="20" height="20"><use href="#i-zip"/></svg></span>ZIP 25GB</a>
     <a href="#/qr-generator" data-page="qr-generator" style="--tool: var(--c-qr)"><span class="ico"><svg width="20" height="20"><use href="#i-qr"/></svg></span>QR Studio</a>
+    <a href="#/file-renamer" data-page="file-renamer" style="--tool: var(--c-renamer)"><span class="ico"><svg width="20" height="20"><use href="#i-rename"/></svg></span>Renamer</a>
     <a href="#/watermark" data-page="watermark" style="--tool: var(--c-studio)"><span class="ico"><svg width="20" height="20"><use href="#i-studio"/></svg></span>Studio</a>
     <a href="#/crop" data-page="crop" style="--tool: var(--c-cropper)"><span class="ico"><svg width="20" height="20"><use href="#i-crop"/></svg></span>Crop</a>
   </nav>
@@ -1987,11 +2347,13 @@
 <script defer src="vendor/pdf.min.js"></script>
 <script defer src="vendor/cropper.min.js"></script>
 <script defer src="vendor/qrcode.min.js"></script>
-<script defer src="js/app.js?v=4.2.0"></script>
-<script defer src="js/motion.js?v=4.1.4"></script>
+<script defer src="vendor/lame.min.js"></script>
+<script defer src="js/app.js?v=4.4.0"></script>
+<script defer src="js/motion.js?v=4.4.0"></script>
 <script defer src="js/compressor.js?v=4.1.3"></script>
 <script defer src="js/img_resizer.js?v=4.1.3"></script>
 <script defer src="js/passport_sheet.js?v=4.1.2"></script>
+<script defer src="js/id_card_sheet.js?v=4.3.0"></script>
 <script defer src="js/bg_remover.js?v=4.1.3"></script>
 <script defer src="js/pdftools.js?v=4.1.3"></script>
 <script defer src="js/pdf2img.js?v=4.1.3"></script>
@@ -2003,10 +2365,13 @@
 <script defer src="js/pdf_security.js?v=4.1.2"></script>
 <script defer src="js/pdf_text.js?v=4.1.3"></script>
 <script defer src="js/privacy_cleaner.js?v=4.1.3"></script>
+<script defer src="js/pdf_redact.js?v=4.4.0"></script>
 <script defer src="js/img_convert.js?v=4.1.3"></script>
 <script defer src="js/video_studio.js?v=4.1.3"></script>
+<script defer src="js/audio_studio.js?v=4.3.0"></script>
 <script defer src="js/zip_compressor.js?v=4.1.3"></script>
 <script defer src="js/qr_studio.js?v=3.8.3"></script>
+<script defer src="js/file_renamer.js?v=4.4.0"></script>
 <script defer src="js/img_studio.js?v=4.1.3"></script>
 <script defer src="js/crop.js?v=4.1.2"></script>
 </body>

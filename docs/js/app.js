@@ -827,6 +827,7 @@
     compressor: { name: "Image Compressor", desc: "Shrink images to a target KB size", icon: "#i-image", color: "var(--c-compressor)", kind: "image" },
     "image-resizer": { name: "Image Resizer", desc: "SSC, UPSC, Bank, PAN, Passport & custom KB forms", icon: "#i-resize", color: "var(--c-resizer)", kind: "image" },
     "passport-sheet": { name: "Passport A4 Sheet", desc: "Print 6–30 passport photos on A4 / 4×6 PDF or PNG", icon: "#i-grid", color: "var(--c-passportsheet)", kind: "image" },
+    "id-card-sheet": { name: "ID Card A4 Sheet", desc: "Print Aadhaar / PAN Front + Back at exact card size on A4", icon: "#i-idcard", color: "var(--c-idcard)", kind: "image", kinds: ["image", "pdf"] },
     "bg-remover": { name: "AI BG Remover", desc: "Remove backgrounds with AI or solid key, swap colors", icon: "#i-bgremove", color: "var(--c-bgremove)", kind: "image" },
     pdf: { name: "PDF Tools", desc: "Merge, rotate, reorder, delete and split PDFs", icon: "#i-pdf", color: "var(--c-pdf)", kind: "pdf" },
     "pdf-to-image": { name: "PDF to Image", desc: "Convert PDF pages to JPG or PNG", icon: "#i-pdf2img", color: "var(--c-pdf2img)", kind: "pdf" },
@@ -838,10 +839,13 @@
     "pdf-security": { name: "PDF Password Lock", desc: "AES-256 protect PDFs or unlock password PDFs", icon: "#i-lock", color: "var(--c-pdfsec)", kind: "pdf" },
     "pdf-text": { name: "PDF Text & OCR", desc: "Extract digital text or OCR scanned PDFs (Eng/Hin)", icon: "#i-text", color: "var(--c-pdftext)", kind: "pdf" },
     "privacy-cleaner": { name: "Privacy Cleaner", desc: "Strip EXIF, GPS location, camera & PDF metadata", icon: "#i-shield", color: "var(--c-privacy)", kind: "image", kinds: ["image", "pdf"] },
+    "pdf-redact": { name: "PDF Redact / Hide", desc: "Permanently black-out or blur sensitive details in PDFs", icon: "#i-redact", color: "var(--c-redact)", kind: "pdf" },
     "image-converter": { name: "Image Converter", desc: "Convert HEIC, JPG, PNG, WEBP, BMP, SVG & ICO", icon: "#i-convert", color: "var(--c-imgconvert)", kind: "image" },
     "video-studio": { name: "Reels Video Studio", desc: "Compress MP4, 9:16 Reels crop, Video → GIF / MP3", icon: "#i-video", color: "var(--c-videostudio)", kind: "video" },
+    "audio-studio": { name: "Audio Cutter & MP3", desc: "Trim audio waveforms, boost volume & compress MP3/WAV offline", icon: "#i-audio", color: "var(--c-audiostudio)", kind: "audio" },
     "zip-compressor": { name: "ZIP Compressor (25GB)", desc: "Shrink ZIP files up to 25 GB via streaming DEFLATE, photo shrink or split", icon: "#i-zip", color: "var(--c-zipcompress)", kind: "archive" },
     "qr-generator": { name: "QR Code Studio", desc: "UPI payment, Link, WiFi & WhatsApp QRs with custom logo", icon: "#i-qr", color: "var(--c-qr)", kind: "image" },
+    "file-renamer": { name: "Bulk File Renamer", desc: "Batch rename files/folders with prefix, numbering & ZIP", icon: "#i-rename", color: "var(--c-renamer)", kind: "archive", kinds: ["image", "pdf", "archive"] },
     watermark: { name: "Watermark Studio", desc: "Text/logo watermarks, scan filters & corners", icon: "#i-studio", color: "var(--c-studio)", kind: "image" },
     crop: { name: "Image Crop", desc: "Crop images one by one with preset ratios", icon: "#i-crop", color: "var(--c-cropper)", kind: "image" },
   };
@@ -1115,6 +1119,7 @@
     const imgs = files.filter(MF.isImage);
     const pdfs = files.filter(MF.isPdf);
     const vids = files.filter((f) => /^video\//i.test(f.type) || /\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(f.name));
+    const audios = files.filter((f) => /^audio\//i.test(f.type) || /\.(mp3|wav|m4a|aac|ogg|opus|flac)$/i.test(f.name));
     const zips = files.filter((f) => /\.zip$/i.test(f.name) || /^application\/(x-)?zip/i.test(f.type));
     const heics = files.filter((f) => /^image\/hei[cf]$/i.test(f.type) || /\.(heic|heif)$/i.test(f.name));
     if (zips.length) {
@@ -1123,6 +1128,10 @@
     }
     if (heics.length) {
       MF.sendTo("image-converter", heics, verb);
+      return;
+    }
+    if (audios.length) {
+      MF.sendTo("audio-studio", audios, verb);
       return;
     }
     if (vids.length) {
@@ -1191,6 +1200,109 @@
   const DEFAULT_ORDER = Object.keys(TOOL_META);
   let toolOrder = normalizeOrder(MF.store.get("tool-order", DEFAULT_ORDER));
 
+  let favorites = normalizeFavorites(MF.store.get("favorites", []));
+  let recentTools = normalizeRecent(MF.store.get("recent-tools", []));
+
+  function normalizeFavorites(list) {
+    const valid = new Set(DEFAULT_ORDER);
+    const out = [];
+    for (const id of Array.isArray(list) ? list : []) {
+      if (valid.has(id) && !out.includes(id)) out.push(id);
+    }
+    return out.slice(0, 12);
+  }
+
+  function normalizeRecent(list) {
+    const valid = new Set(DEFAULT_ORDER);
+    const out = [];
+    for (const id of Array.isArray(list) ? list : []) {
+      if (valid.has(id) && !out.includes(id)) out.push(id);
+    }
+    return out.slice(0, 5);
+  }
+
+  function effectiveDisplayOrder() {
+    if (!favorites.length) return toolOrder;
+    const favSet = new Set(favorites);
+    return [...favorites, ...toolOrder.filter((id) => !favSet.has(id))];
+  }
+
+  MF.getFavorites = () => favorites.slice();
+  MF.isFavorite = (id) => favorites.includes(id);
+  MF.toggleFavorite = function (id) {
+    if (!TOOL_META[id]) return false;
+    const idx = favorites.indexOf(id);
+    let pinned = false;
+    if (idx >= 0) {
+      favorites.splice(idx, 1);
+    } else {
+      favorites.unshift(id);
+      favorites = favorites.slice(0, 12);
+      pinned = true;
+    }
+    MF.store.set("favorites", favorites);
+    applyToolOrder();
+    window.dispatchEvent(new Event("mf-pinned-change"));
+    MF.toast(pinned ? `★ Pinned ${TOOL_META[id].name}` : `Unpinned ${TOOL_META[id].name}`, "info");
+    return pinned;
+  };
+
+  function recordRecentTool(id) {
+    if (!TOOL_META[id]) return;
+    recentTools = [id, ...recentTools.filter((x) => x !== id)].slice(0, 5);
+    MF.store.set("recent-tools", recentTools);
+    renderRecentBar();
+  }
+
+  function renderRecentBar() {
+    const bar = $("#home-recent-bar");
+    const list = $("#home-recent-list");
+    if (!bar || !list) return;
+    if (!recentTools.length) {
+      bar.hidden = true;
+      list.replaceChildren();
+      return;
+    }
+    bar.hidden = false;
+    list.replaceChildren(...recentTools.map((id) => {
+      const m = TOOL_META[id];
+      return MF.el("a", {
+        class: "recent-pill",
+        href: "#/" + id,
+        style: { "--tool": m.color },
+      }, [MF.el("i"), m.name]);
+    }));
+  }
+
+  function renderPinnedChipCount() {
+    const chip = $("#home-pinned-chip");
+    if (chip) chip.textContent = `★ Pinned (${favorites.length})`;
+  }
+
+  function syncTilePinButton(tile, id) {
+    const top = tile.querySelector(".top");
+    if (!top) return;
+    let btn = top.querySelector(".tile-pin");
+    if (!btn) {
+      btn = MF.el("button", {
+        class: "tile-pin",
+        type: "button",
+        title: "Pin / Unpin Favorite Tool",
+        "aria-label": `Pin ${TOOL_META[id]?.name || id}`,
+      }, "★");
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        MF.toggleFavorite(id);
+      });
+      top.appendChild(btn);
+    }
+    const on = favorites.includes(id);
+    btn.classList.toggle("is-pinned", on);
+    btn.setAttribute("aria-pressed", String(on));
+    btn.title = on ? `Unpin ${TOOL_META[id]?.name || id}` : `Pin ${TOOL_META[id]?.name || id} to top`;
+  }
+
   function normalizeOrder(list) {
     const valid = new Set(DEFAULT_ORDER);
     const out = [];
@@ -1211,6 +1323,8 @@
     const nav = $(".sidebar .nav");
     const tilesHost = $(".tiles");
     const tabbar = $(".tabbar");
+    const dispOrder = effectiveDisplayOrder();
+    const favSet = new Set(favorites);
 
     if (nav) {
       const homeLink = nav.querySelector('a[data-page="home"]');
@@ -1220,9 +1334,29 @@
       }
       const frag = document.createDocumentFragment();
       if (homeLink) frag.appendChild(homeLink);
-      toolOrder.forEach((id, idx) => {
+      if (favorites.length) {
+        frag.appendChild(MF.el("div", { class: "nav-sep" }, "★ Pinned"));
+      }
+      let addedAllSep = false;
+      dispOrder.forEach((id, idx) => {
         const a = byPage.get(id);
         if (!a) return;
+        const isFav = favSet.has(id);
+        if (favorites.length && !isFav && !addedAllSep) {
+          addedAllSep = true;
+          frag.appendChild(MF.el("div", { class: "nav-sep" }, "All Tools"));
+        }
+        let star = a.querySelector(".nav-star");
+        if (isFav) {
+          if (!star) {
+            star = MF.el("span", { class: "nav-star", title: "Pinned Favorite" }, "★");
+            const numEl = a.querySelector(".num");
+            if (numEl) a.insertBefore(star, numEl);
+            else a.appendChild(star);
+          }
+        } else if (star) {
+          star.remove();
+        }
         let num = a.querySelector(".num");
         const keyLabel = shortcutLabel(idx);
         if (keyLabel) {
@@ -1246,10 +1380,11 @@
         if (id) byHref.set(id, tile);
       }
       const frag = document.createDocumentFragment();
-      toolOrder.forEach((id, idx) => {
+      dispOrder.forEach((id, idx) => {
         const tile = byHref.get(id);
         if (!tile) return;
         tile.style.setProperty("--i", String(idx));
+        syncTilePinButton(tile, id);
         frag.appendChild(tile);
       });
       tilesHost.replaceChildren(frag);
@@ -1263,13 +1398,15 @@
       }
       const frag = document.createDocumentFragment();
       if (homeTab) frag.appendChild(homeTab);
-      for (const id of toolOrder) {
+      for (const id of dispOrder) {
         const a = byPage.get(id);
         if (a) frag.appendChild(a);
       }
       tabbar.replaceChildren(frag);
     }
 
+    renderPinnedChipCount();
+    renderRecentBar();
     renderSettingsOrderList();
   }
 
@@ -1516,6 +1653,7 @@
     }
     if (current && tools[current]?.onHide) tools[current].onHide();
     current = id;
+    if (TOOL_META[id]) recordRecentTool(id);
     if (id === "help") syncHelpToolSelection();
     for (const p of $$(".page")) p.classList.toggle("active", p.dataset.page === id);
     for (const a of $$("[data-page]")) if (a.tagName === "A") a.classList.toggle("active", a.dataset.page === id);
@@ -1534,6 +1672,7 @@
       compressor: "Image Compressor · MAKFAST",
       "image-resizer": "Image Resizer & Exam Forms · MAKFAST",
       "passport-sheet": "Passport A4 Photo Sheet · MAKFAST",
+      "id-card-sheet": "ID Card Front-Back A4 Sheet · MAKFAST",
       "bg-remover": "AI Background Remover · MAKFAST",
       pdf: "PDF Tools · MAKFAST",
       "pdf-to-image": "PDF to Image · MAKFAST",
@@ -1545,10 +1684,13 @@
       "pdf-security": "PDF Password Lock & Unlock · MAKFAST",
       "pdf-text": "PDF Text Extractor & OCR · MAKFAST",
       "privacy-cleaner": "Privacy Metadata Cleaner · MAKFAST",
+      "pdf-redact": "PDF Redact / Info Hide · MAKFAST",
       "image-converter": "Image & HEIC Converter · MAKFAST",
       "video-studio": "Reels Video Studio · MAKFAST",
+      "audio-studio": "Audio Cutter & MP3 Compressor · MAKFAST",
       "zip-compressor": "25GB ZIP Compressor · MAKFAST",
       "qr-generator": "QR Code Studio (UPI · WiFi · Logo) · MAKFAST",
+      "file-renamer": "Bulk File Renamer · MAKFAST",
       watermark: "Watermark & Filters Studio · MAKFAST",
       crop: "Image Crop · MAKFAST",
       settings: "Settings · MAKFAST",
@@ -1591,11 +1733,11 @@
 
     const actions = [
       { id: "home", label: "Home Workspace", sub: "Dashboard & overview", badge: "Alt+1", color: "var(--c-home)", run: () => { location.hash = "#/home"; } },
-      ...toolOrder.map((id, idx) => ({
+      ...effectiveDisplayOrder().map((id, idx) => ({
         id,
-        label: TOOL_META[id].name,
+        label: (favorites.includes(id) ? "★ " : "") + TOOL_META[id].name,
         sub: TOOL_META[id].desc,
-        badge: shortcutLabel(idx) ? `Alt+${shortcutLabel(idx)}` : "",
+        badge: favorites.includes(id) ? (shortcutLabel(idx) ? `★ · Alt+${shortcutLabel(idx)}` : "★ Pinned") : (shortcutLabel(idx) ? `Alt+${shortcutLabel(idx)}` : ""),
         color: TOOL_META[id].color,
         run: () => { location.hash = "#/" + id; },
       })),
@@ -1858,7 +2000,7 @@
       const d = Number(e.code.slice(5));
       if (d === 1) { location.hash = "#/home"; return; }
       const idx = d === 0 ? 8 : d - 2;
-      const target = toolOrder[idx];
+      const target = effectiveDisplayOrder()[idx];
       if (target) location.hash = "#/" + target;
       return;
     }
@@ -2015,8 +2157,16 @@
     if ($("#home-drop-hub")) MF.dropZone($("#home-drop-hub"), (files) => routeIncomingFiles(files, "Dropped"));
     if ($("#home-browse-any")) {
       $("#home-browse-any").addEventListener("click", async () => {
-        const files = await MF.pickFiles({ accept: "image/*,.pdf,.heic,.heif,.svg,.ico,video/*,.zip", multiple: true });
+        const files = await MF.pickFiles({ accept: "image/*,.pdf,.heic,.heif,.svg,.ico,video/*,audio/*,.zip", multiple: true });
         if (files.length) routeIncomingFiles(files, "Opened");
+      });
+    }
+    if ($("#home-recent-clear")) {
+      $("#home-recent-clear").addEventListener("click", () => {
+        recentTools = [];
+        MF.store.set("recent-tools", recentTools);
+        renderRecentBar();
+        MF.toast("Recent tools cleared.", "info");
       });
     }
     if ($("#st-reset-stats")) {
