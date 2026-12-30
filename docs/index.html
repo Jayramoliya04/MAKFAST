@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/cropper.min.css">
-<link rel="stylesheet" href="css/app.css?v=4.1.5">
+<link rel="stylesheet" href="css/app.css?v=4.2.0">
 <script>
   // apply saved theme, motion & accent glow before paint
   try {
@@ -143,16 +143,16 @@
       <button class="btn primary small block" type="button" id="install-btn" hidden><svg width="14" height="14"><use href="#i-download"/></svg>Install App</button>
       <div class="row" style="gap:6px">
         <a class="btn small grow settings-link" href="#/settings" data-page="settings"><svg width="15" height="15"><use href="#i-settings"/></svg>Settings</a>
-        <button class="btn small" type="button" id="help-trigger" title="Help, Report Problem or Request Tool" aria-label="Help & Feedback"><svg width="15" height="15"><use href="#i-help"/></svg>Help</button>
+        <a class="btn small settings-link" href="#/help" data-page="help" id="help-trigger" title="Help, Report Problem or Request Tool" aria-label="Help & Support"><svg width="15" height="15"><use href="#i-help"/></svg>Help</a>
       </div>
-      <div class="ver">v4.1.5 · 20 TOOLS</div>
+      <div class="ver">v4.2 · 20 TOOLS</div>
     </div>
   </aside>
 
   <div class="mobile-top glass">
     <img src="assets/logo.webp" alt="MAKFAST" width="900" height="293">
     <div class="row" style="gap:6px">
-      <button class="btn small" type="button" id="mob-help-trigger" aria-label="Help & Feedback"><svg width="15" height="15"><use href="#i-help"/></svg>Help</button>
+      <a class="btn small settings-link" href="#/help" data-page="help" id="mob-help-trigger" aria-label="Help & Support"><svg width="15" height="15"><use href="#i-help"/></svg>Help</a>
       <a class="btn small settings-link" href="#/settings" data-page="settings" aria-label="Settings"><svg width="15" height="15"><use href="#i-settings"/></svg>Settings</a>
     </div>
   </div>
@@ -1850,7 +1850,7 @@
           <hr class="sep">
           <span class="label">6. Help, Bug Report &amp; Request Tool</span>
           <p class="hint" style="margin:0 0 10px">Facing a problem, tool not working properly, or want a new tool added? Message directly at <b>mr.ramoliya04@gmail.com</b>.</p>
-          <button class="btn primary small" type="button" id="st-help-btn"><svg width="14" height="14"><use href="#i-help"/></svg>Open Help &amp; Feedback</button>
+          <a class="btn primary small" href="#/help" id="st-help-btn"><svg width="14" height="14"><use href="#i-help"/></svg>Open Help &amp; Support</a>
         </div>
 
         <div class="panel glass flush">
@@ -1864,6 +1864,84 @@
           </div>
           <div class="st-order-wrap">
             <div class="st-order-list" id="st-order-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HELP & SUPPORT ------------------------------------------------ -->
+    <section class="page" data-page="help">
+      <header class="page-head">
+        <div>
+          <div class="tag">// SUPPORT &amp; FEEDBACK</div>
+          <h1 class="grad-text">Help &amp; Support</h1>
+          <p>Quick fixes, report a problem, or request a new tool — message directly to developer Jay Ramoliya.</p>
+        </div>
+      </header>
+
+      <div class="tool-body help-grid">
+        <div class="panel glass" style="overflow:auto">
+          <span class="label">1. Quick Solutions &amp; Tips</span>
+          <div class="help-faq-list">
+            <details class="help-faq" open>
+              <summary>Pause, Resume &amp; Stop while working</summary>
+              <p>Every batch tool swaps its Start button with <b>Pause | Stop</b> once running. Click <b>Pause</b> to freeze cleanly at the current file/page, then <b>Resume</b> from the exact same spot, or <b>Stop</b> to cancel safely without corrupt downloads.</p>
+            </details>
+            <details class="help-faq">
+              <summary>AI BG Remover, Video Studio or OCR not starting offline?</summary>
+              <p>Those heavy AI/FFmpeg engines load once from CDN (~30–40 MB) on first use so the app opens fast. After one run with internet, your browser caches them.</p>
+            </details>
+            <details class="help-faq">
+              <summary>Compressing huge 4 GB–25 GB ZIP files</summary>
+              <p>In <b>ZIP Compressor</b>, keep Save Target set to <i>1 Single ZIP to Disk</i> so output streams straight to your disk instead of filling RAM. Supports up to 25 GB archives.</p>
+            </details>
+            <details class="help-faq">
+              <summary>PDF Unlock keeps real selectable text</summary>
+              <p>Unlocked PDFs use lossless <b>qpdf-wasm</b> decryption without rasterizing pages into photos, so text remains searchable and sharp.</p>
+            </details>
+            <details class="help-faq">
+              <summary>Fast shortcuts &amp; chaining tools</summary>
+              <p>Use <b>Ctrl+K</b> anywhere for Quick Search, <b>Ctrl+V</b> to paste images/PDFs directly, or click <b>Send to →</b> on finished files to pass them into another tool.</p>
+            </details>
+          </div>
+
+          <div class="help-email-box" style="margin-top:auto; margin-bottom:0">
+            <div class="help-email-meta">
+              <span class="label" style="margin:0 0 2px">Developer Support Email</span>
+              <b id="help-email-text">mr.ramoliya04@gmail.com</b>
+            </div>
+            <button class="btn small" type="button" id="help-copy-email">Copy Email</button>
+          </div>
+        </div>
+
+        <div class="panel glass" style="overflow:auto">
+          <span class="label">1. What do you need help with?</span>
+          <div class="chips" id="help-topics" style="margin-bottom:14px"></div>
+
+          <span class="label">2. Related Tool</span>
+          <select class="field" id="help-tool" style="margin-bottom:14px" aria-label="Related tool"></select>
+
+          <span class="label">3. Your Message / Issue / Tool Idea</span>
+          <input class="field" id="help-from" type="text" placeholder="Your name or email / phone (for reply, optional)" style="margin-bottom:10px">
+          <textarea class="field help-textarea" id="help-msg" rows="5" placeholder="Describe the problem you faced, which file format gave an issue, or which new tool you want added…"></textarea>
+
+          <label class="check" style="margin:10px 0 12px">
+            <input type="checkbox" id="help-diag" checked>
+            Include app version &amp; screen info (no files are ever sent)
+          </label>
+
+          <div class="help-sent-box" id="help-sent-box" hidden></div>
+          <div class="status" id="help-status" style="margin-bottom:10px">Ready. Sends directly to mr.ramoliya04@gmail.com inside the app.</div>
+
+          <button class="btn primary block" type="button" id="help-send-direct">
+            <svg width="16" height="16"><use href="#i-send"/></svg>Send Directly to Developer
+          </button>
+
+          <div class="row wrap help-fallback-row">
+            <span class="hint" style="margin:0">Or send manually:</span>
+            <button class="btn small ghost" type="button" id="help-send-gmail">Gmail Web</button>
+            <button class="btn small ghost" type="button" id="help-send-mail">Mail App</button>
+            <button class="btn small ghost" type="button" id="help-copy-msg">Copy Message</button>
           </div>
         </div>
       </div>
@@ -1909,7 +1987,7 @@
 <script defer src="vendor/pdf.min.js"></script>
 <script defer src="vendor/cropper.min.js"></script>
 <script defer src="vendor/qrcode.min.js"></script>
-<script defer src="js/app.js?v=4.1.5"></script>
+<script defer src="js/app.js?v=4.2.0"></script>
 <script defer src="js/motion.js?v=4.1.4"></script>
 <script defer src="js/compressor.js?v=4.1.3"></script>
 <script defer src="js/img_resizer.js?v=4.1.3"></script>
