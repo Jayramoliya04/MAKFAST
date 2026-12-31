@@ -314,10 +314,121 @@
     });
   }
 
+  function initHeroEmojiStage() {
+    const btn = $("#hero-emoji-btn");
+    const svgEl = $("#hero-emoji-svg");
+    const useEl = $("#hero-emoji-use");
+    if (!btn || !svgEl || !useEl) return;
+
+    const collectTools = () => {
+      const list = [];
+      for (const tile of $$(".tiles .tile")) {
+        const useNode = tile.querySelector("use");
+        const href = useNode ? useNode.getAttribute("href") : "";
+        const toolVar = tile.style.getPropertyValue("--tool").trim();
+        const name = tile.querySelector("h3")?.textContent.trim() || "MAKFAST Tool";
+        if (href) list.push({ icon: href, color: toolVar || "var(--cyan)", name });
+      }
+      return list.length ? list : [{ icon: "#i-image", color: "var(--c-compressor)", name: "Image Compressor" }];
+    };
+
+    const toolsList = collectTools();
+    let idx = 0;
+
+    const setToolIcon = (nextIdx) => {
+      idx = (nextIdx + toolsList.length) % toolsList.length;
+      const item = toolsList[idx];
+      useEl.setAttribute("href", item.icon);
+      btn.style.setProperty("--tool", item.color);
+      btn.title = `${item.name} — Click me!`;
+      svgEl.classList.remove("is-swap");
+      void svgEl.getBoundingClientRect();
+      svgEl.classList.add("is-swap");
+    };
+
+    setToolIcon(0);
+
+    let timer = setInterval(() => {
+      if (document.hidden || !isOnHome()) return;
+      setToolIcon(idx + 1);
+    }, 1500);
+
+    const spawnBurst = (item, cx, cy) => {
+      let layer = document.querySelector(".emoji-burst-layer");
+      if (!layer) {
+        layer = document.createElement("div");
+        layer.className = "emoji-burst-layer";
+        document.body.appendChild(layer);
+      }
+      const COUNT = 16;
+      const frag = document.createDocumentFragment();
+      const created = [];
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      for (let i = 0; i < COUNT; i++) {
+        const wrap = document.createElement("span");
+        wrap.className = "emoji-burst-item";
+        wrap.dataset.icon = item.icon;
+        wrap.style.setProperty("--tool", item.color);
+
+        const s = document.createElementNS(SVG_NS, "svg");
+        s.setAttribute("width", "24");
+        s.setAttribute("height", "24");
+        const u = document.createElementNS(SVG_NS, "use");
+        u.setAttribute("href", item.icon);
+        s.appendChild(u);
+        wrap.appendChild(s);
+
+        const angle = (Math.PI * 2 * i) / COUNT + (Math.random() - 0.5) * 0.35;
+        const dist = 60 + Math.random() * 105;
+        const ex = cx + Math.cos(angle) * dist;
+        const ey = cy + Math.sin(angle) * dist - (20 + Math.random() * 32);
+        const rot = Math.round((Math.random() - 0.5) * 140);
+        const size = Math.round(16 + Math.random() * 13);
+        const scale = (0.8 + Math.random() * 0.55).toFixed(2);
+        const dur = (0.85 + Math.random() * 0.30).toFixed(2) + "s";
+
+        wrap.style.setProperty("--sx", `${cx - size / 2}px`);
+        wrap.style.setProperty("--sy", `${cy - size / 2}px`);
+        wrap.style.setProperty("--ex", `${ex - size / 2}px`);
+        wrap.style.setProperty("--ey", `${ey - size / 2}px`);
+        wrap.style.setProperty("--erot", `${rot}deg`);
+        wrap.style.setProperty("--es", `${size}px`);
+        wrap.style.setProperty("--esc", scale);
+        wrap.style.setProperty("--ed", dur);
+        frag.appendChild(wrap);
+        created.push(wrap);
+      }
+      layer.appendChild(frag);
+      setTimeout(() => {
+        for (const node of created) node.remove();
+        if (layer && !layer.childElementCount) layer.remove();
+      }, 1220);
+    };
+
+    btn.addEventListener("click", () => {
+      const curItem = toolsList[idx] || { icon: useEl.getAttribute("href") || "#i-image", color: "var(--cyan)" };
+      const r = btn.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      spawnBurst(curItem, cx, cy);
+
+      btn.classList.remove("is-burst");
+      void btn.offsetWidth;
+      btn.classList.add("is-burst");
+
+      clearInterval(timer);
+      timer = setInterval(() => {
+        if (document.hidden || !isOnHome()) return;
+        setToolIcon(idx + 1);
+      }, 1500);
+    });
+  }
+
   window.addEventListener("DOMContentLoaded", () => {
     initParticles();
     initTileTilt();
     initHeroSpotlight();
+    initHeroEmojiStage();
     initRipples();
     initCelebration();
     initHomeFilter();
